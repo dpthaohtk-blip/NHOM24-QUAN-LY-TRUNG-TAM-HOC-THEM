@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Hóa đơn Học phí</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">Quản lý Hóa đơn Học phí</h2>
+        <a href="/admin/" class="btn btn-outline-dark btn-sm">Trang Admin</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- Thẻ tổng hợp nhanh -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-primary">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng học phí phải thu (theo bộ lọc)</div>
+                    <h4 class="text-primary mb-0">{{ summary.total_expected|default:0 }} đ</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-success">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng tiền đã thu (theo bộ lọc)</div>
+                    <h4 class="text-success mb-0">{{ summary.total_collected|default:0 }} đ</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form sinh hóa đơn tự động theo tháng -->
+    <div class="card mb-4">
+        <div class="card-header fw-bold">Sinh hóa đơn học phí tự động theo tháng</div>
+        <div class="card-body">
+            <form method="post" action="{% url 'finance:generate_invoices' %}" class="row g-3">
+                {% csrf_token %}
+                <div class="col-md-4">
+                    <label class="form-label">Kỳ thu (Tháng)</label>
+                    <input type="month" name="billing_month" class="form-control" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Hạn thanh toán</label>
+                    <input type="date" name="due_date" class="form-control" required>
+                </div>
+                <div class="col-md-4 d-flex align-items-end">
+                    <button type="submit" class="btn btn-primary w-100">Sinh hóa đơn tự động</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bộ lọc danh sách -->
+    <form method="get" class="row g-2 mb-3">
+        <div class="col-md-3">
+            <input type="month" name="month" value="{{ month_filter }}" class="form-control">
+        </div>
+        <div class="col-md-3">
+            <select name="status" class="form-select">
+                <option value="">-- Tất cả trạng thái --</option>
+                <option value="UNPAID" {% if status_filter == 'UNPAID' %}selected{% endif %}>Chưa thanh toán</option>
+                <option value="PARTIAL" {% if status_filter == 'PARTIAL' %}selected{% endif %}>Thanh toán một phần</option>
+                <option value="PAID" {% if status_filter == 'PAID' %}selected{% endif %}>Đã thanh toán</option>
+                <option value="OVERDUE" {% if status_filter == 'OVERDUE' %}selected{% endif %}>Quá hạn</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <button type="submit" class="btn btn-secondary w-100">Lọc</button>
+        </div>
+        <div class="col-md-2">
+            <a href="{% url 'finance:invoice_list' %}" class="btn btn-outline-secondary w-100">Xóa lọc</a>
+        </div>
+    </form>
+
+    <!-- Bảng danh sách hóa đơn -->
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover align-middle mb-0 bg-white">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Mã HĐ</th>
+                        <th>Học viên</th>
+                        <th>Lớp học</th>
+                        <th>Kỳ thu</th>
+                        <th>Phải thu</th>
+                        <th>Đã thu</th>
+                        <th>Còn nợ</th>
+                        <th>Hạn đóng</th>
+                        <th>Trạng thái</th>
+                        <th>Ghi nhận thanh toán</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for inv in invoices %}
+                    <tr>
+                        <td><strong>{{ inv.invoice_code }}</strong></td>
+                        <td>{{ inv.student_name }} <small class="text-muted">({{ inv.student_code }})</small></td>
+                        <td>{{ inv.class_name }}</td>
+                        <td>{{ inv.billing_month }}</td>
+                        <td>{{ inv.total_amount }} đ</td>
+                        <td>{{ inv.paid_amount }} đ</td>
+                        <td class="text-danger fw-bold">{{ inv.remaining_amount }} đ</td>
+                        <td>{{ inv.due_date }}</td>
+                        <td>
+                            {% if inv.status == 'PAID' %}
+                                <span class="badge bg-success">Đã thanh toán</span>
+                            {% elif inv.status == 'PARTIAL' %}
+                                <span class="badge bg-warning text-dark">Một phần</span>
+                            {% elif inv.status == 'OVERDUE' %}
+                                <span class="badge bg-danger">Quá hạn</span>
+                            {% else %}
+                                <span class="badge bg-secondary">Chưa thanh toán</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if inv.status != 'PAID' %}
+                            <form method="post" action="{% url 'finance:record_payment' inv.id %}" class="d-flex gap-1">
+                                {% csrf_token %}
+                                <input type="number" name="amount" value="{{ inv.remaining_amount }}" min="1" class="form-control form-control-sm" style="width: 110px;" required>
+                                <select name="payment_method" class="form-select form-select-sm" style="width: 115px;">
+                                    <option value="CASH">Tiền mặt</option>
+                                    <option value="TRANSFER">Chuyển khoản</option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-success">Thu</button>
+                            </form>
+                            {% else %}
+                                <span class="text-success fw-semibold">Hoàn tất</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="10" class="text-center py-4 text-muted">Chưa có hóa đơn nào. Hãy chọn kỳ thu ở trên để sinh hóa đơn tự động.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

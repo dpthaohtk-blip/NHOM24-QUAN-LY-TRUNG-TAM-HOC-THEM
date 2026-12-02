@@ -1,0 +1,78 @@
+from django.db import models
+from django.conf import settings
+from django.utils import timezone
+
+
+class Invoice(models.Model):
+    STATUS_CHOICES = [
+        ('UNPAID', 'Chưa thanh toán'),
+        ('PARTIAL', 'Thanh toán một phần'),
+        ('PAID', 'Đã thanh toán'),
+        ('OVERDUE', 'Quá hạn'),
+    ]
+
+    invoice_code = models.CharField(max_length=30, unique=True, verbose_name="Mã hóa đơn")
+    # Sau khi Thành viên 2 và 3 merge code, có thể thay 2 trường dưới bằng ForeignKey tới StudentProfile và CourseClass
+    student_name = models.CharField(max_length=150, verbose_name="Tên học viên")
+    student_code = models.CharField(max_length=50, blank=True, verbose_name="Mã học viên")
+    class_name = models.CharField(max_length=150, verbose_name="Tên lớp học")
+
+    billing_month = models.CharField(max_length=7, verbose_name="Kỳ thu (YYYY-MM)")  # Ví dụ: 2026-12
+    tuition_fee = models.DecimalField(max_digits=12, decimal_places=0, verbose_name="Học phí gốc")
+    discount = models.DecimalField(max_digits=12, decimal_places=0, default=0, verbose_name="Miễn giảm")
+    total_amount = models.DecimalField(max_digits=12, decimal_places=0, verbose_name="Tổng phải thu")
+    paid_amount = models.DecimalField(max_digits=12, decimal_places=0, default=0, verbose_name="Đã thanh toán")
+
+    due_date = models.DateField(verbose_name="Hạn thanh toán")
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default='UNPAID', verbose_name="Trạng thái")
+    note = models.TextField(blank=True, verbose_name="Ghi chú")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        unique_together = ('student_code', 'class_name', 'billing_month')
+
+    def save(self, *args, **kwargs):
+        self.total_amount = max(self.tuition_fee - self.discount, 0)
+        if self.paid_amount >= self.total_amount and self.total_amount > 0:
+            self.status = 'PAID'
+        elif self.paid_amount > 0:
+            self.status = 'PARTIAL'
+        elif self.due_date and self.due_date < timezone.localdate():
+            self.status = 'OVERDUE'
+        else:
+            self.status = 'UNPAID'
+        super().save(*args, **kwargs)
+
+    @property
+    def remaining_amount(self):
+        return max(self.total_amount - self.paid_amount, 0)
+
+    def __str__(self):
+        return f"{self.invoice_code} - {self.student_name} ({self.billing_month})"
+
+
+class Payment(models.Model):
+    METHOD_CHOICES = [
+        ('CASH', 'Tiền mặt'),
+        ('TRANSFER', 'Chuyển khoản'),
+    ]
+
+    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name='payments', verbose_name="Hóa đơn")
+    amount = models.DecimalField(max_digits=12, decimal_places=0, verbose_name="Số tiền thu")
+    payment_method = models.CharField(max_length=20, choices=METHOD_CHOICES, default='CASH', verbose_name="Hình thức")
+    payment_date = models.DateTimeField(default=timezone.now, verbose_name="Ngày thu")
+    collected_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, verbose_name="Người thu"
+    )
+    note = models.CharField(max_length=255, blank=True, verbose_name="Ghi chú giao dịch")
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # Tự động cộng dồn số tiền đã trả và cập nhật trạng thái hóa đơn
+        total_paid = sum(p.amount for p in self.invoice.payments.all())
+        self.invoice.paid_amount = total_paid
+        self.invoice.save()
+
+    def __str__(self):
+        return f"Thu {self.amount}đ - {self.invoice.invoice_code}"
