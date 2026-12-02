@@ -53,3 +53,58 @@ def find_conflicts(
             conflicts.append(f"Trùng giáo viên với buổi học {existing.id}")
 
     return conflicts
+from datetime import timedelta
+
+
+def generate_lesson_sessions(
+    class_id: str,
+    start_date: date,
+    end_date: date,
+    weekdays: set[int],
+    start_time: time,
+    end_time: time,
+    teacher_id: str,
+    room_id: str,
+    existing_sessions: list[LessonSession]
+) -> tuple[list[LessonSession], list[str]]:
+    """
+    Tự động sinh buổi học theo các thứ trong tuần.
+    Monday=0, Tuesday=1, ..., Sunday=6.
+    """
+    if start_date > end_date:
+        raise ValueError("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.")
+
+    if start_time >= end_time:
+        raise ValueError("Giờ bắt đầu phải trước giờ kết thúc.")
+
+    created_sessions = []
+    errors = []
+    current_date = start_date
+
+    while current_date <= end_date:
+        if current_date.weekday() in weekdays:
+            session = LessonSession(
+                id=str(uuid4()),
+                class_id=class_id,
+                lesson_date=current_date,
+                start_time=start_time,
+                end_time=end_time,
+                teacher_id=teacher_id,
+                room_id=room_id
+            )
+
+            conflicts = find_conflicts(
+                session,
+                existing_sessions + created_sessions
+            )
+
+            if conflicts:
+                errors.append(
+                    f"{current_date}: " + "; ".join(conflicts)
+                )
+            else:
+                created_sessions.append(session)
+
+        current_date += timedelta(days=1)
+
+    return created_sessions, errors
