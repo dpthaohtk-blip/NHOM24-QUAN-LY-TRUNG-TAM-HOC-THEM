@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     # Thêm app của bạn:
     'catalog',
     'user_accounts',
+    'finance',
 ]
 
 MIDDLEWARE = [
