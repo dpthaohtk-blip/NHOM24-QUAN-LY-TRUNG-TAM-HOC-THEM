@@ -1,0 +1,8 @@
+<h1>Đăng nhập</h1>
+
+<form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Đăng nhập</button>
+</form>

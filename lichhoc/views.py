@@ -12,7 +12,8 @@ from django import forms
 from django.shortcuts import render
 
 from backend.tu_dong_sinh_lich import LessonSession, generate_lesson_sessions
-
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
 
 class SinhLichForm(forms.Form):
     class_id = forms.CharField(label="Mã lớp", max_length=30)
@@ -43,7 +44,15 @@ class SinhLichForm(forms.Form):
     )
 
 
+@login_required(login_url="dang_nhap")
 def sinh_lich(request):
+    if not request.user.groups.filter(name="NhanVien").exists():
+        raise PermissionDenied("Chỉ nhân viên mới được sinh lịch.")
+
+    form = SinhLichForm(request.POST if request.method == "POST" else None)
+    context = {"form": form}
+
+    if form.is_valid():
     form = SinhLichForm(request.POST if request.method == "POST" else None)
     context = {"form": form}
 

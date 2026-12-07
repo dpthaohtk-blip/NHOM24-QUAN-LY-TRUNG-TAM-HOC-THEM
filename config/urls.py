@@ -17,6 +17,16 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path
 from lichhoc.views import sinh_lich
+from django.contrib.auth.views import LoginView
+
+path(
+    "dang-nhap/",
+    LoginView.as_view(
+        template_name="lichhoc/dang_nhap.html",
+        next_page="sinh_lich",
+    ),
+    name="dang_nhap",
+),
 
 urlpatterns = [
     path('admin/', admin.site.urls),
