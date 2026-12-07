@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8">
+    <title>Sinh lịch học</title>
+</head>
+<body>
+    <h1>Sinh lịch học</h1>
+
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Xem trước lịch</button>
+    </form>
+
+    {% if da_sinh_lich %}
+        <h2>Buổi học sinh được</h2>
+        <ul>
+            {% for buoi in sessions %}
+                <li>
+                    {{ buoi.lesson_date|date:"d/m/Y" }} |
+                    {{ buoi.class_id }} |
+                    {{ buoi.start_time|time:"H:i" }}–{{ buoi.end_time|time:"H:i" }} |
+                    Phòng {{ buoi.room_id }}
+                </li>
+            {% empty %}
+                <li>Không có buổi học phù hợp.</li>
+            {% endfor %}
+        </ul>
+
+        {% if errors %}
+            <h2>Buổi học bị trùng</h2>
+            <ul>
+                {% for loi in errors %}
+                    <li>{{ loi }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    {% endif %}
+</body>
+</html>

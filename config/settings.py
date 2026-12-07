@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     # Thêm app của bạn:
     'user_accounts',
+    'lichhoc',
 ]
 
 MIDDLEWARE = [

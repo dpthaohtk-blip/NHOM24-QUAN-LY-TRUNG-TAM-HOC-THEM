@@ -16,7 +16,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path
+from lichhoc.views import sinh_lich
 
 urlpatterns = [
     path('admin/', admin.site.urls),
+    path("sinh-lich/", sinh_lich, name="sinh_lich"),
 ]
