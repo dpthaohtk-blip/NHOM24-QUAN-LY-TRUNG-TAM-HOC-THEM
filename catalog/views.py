@@ -186,3 +186,137 @@ def student_delete(request, pk):
         "catalog/confirm_delete.html",
         {"object": student, "title": "Xóa hồ sơ học viên", "back_url": "catalog:student_list"},
     )
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.shortcuts import get_object_or_404, redirect, render
+
+from .forms import CourseClassForm, EnrollmentForm, TransferEnrollmentForm
+from .models import CourseClass, Enrollment
+
+
+def class_list_view(request):
+    classes = CourseClass.objects.select_related("subject", "room", "teacher").prefetch_related("enrollments")
+    return render(request, "catalog/class_list.html", {"classes": classes})
+
+
+def class_create_view(request):
+    if request.method == "POST":
+        form = CourseClassForm(request.POST)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Tạo lớp học thành công.")
+            return redirect("catalog:class_list")
+    else:
+        form = CourseClassForm()
+    return render(request, "catalog/class_form.html", {"form": form, "title": "Thêm lớp học"})
+
+
+def class_update_view(request, pk):
+    course_class = get_object_or_404(CourseClass, pk=pk)
+    if request.method == "POST":
+        form = CourseClassForm(request.POST, instance=course_class)
+        if form.is_valid():
+            try:
+                form.full_clean()
+                form.save()
+                messages.success(request, "Cập nhật lớp học thành công.")
+                return redirect("catalog:class_detail", pk=course_class.pk)
+            except ValidationError as e:
+                form.add_error(None, e.messages)
+    else:
+        form = CourseClassForm(instance=course_class)
+    return render(
+        request,
+        "catalog/class_form.html",
+        {"form": form, "title": f"Sửa lớp {course_class.code}"},
+    )
+
+
+def class_detail_view(request, pk):
+    course_class = get_object_or_404(
+        CourseClass.objects.select_related("subject", "room", "teacher"),
+        pk=pk,
+    )
+    enrollments = course_class.enrollments.select_related("student").all()
+
+    if request.method == "POST":
+        form = EnrollmentForm(request.POST, course_class=course_class)
+        if form.is_valid():
+            enrollment = form.save(commit=False)
+            enrollment.course_class = course_class
+            try:
+                enrollment.save()
+                messages.success(request, "Ghi danh học viên thành công.")
+                return redirect("catalog:class_detail", pk=course_class.pk)
+            except ValidationError as e:
+                form.add_error(None, e.messages)
+    else:
+        form = EnrollmentForm(course_class=course_class)
+
+    return render(
+        request,
+        "catalog/class_detail.html",
+        {
+            "course_class": course_class,
+            "enrollments": enrollments,
+            "form": form,
+        },
+    )
+
+
+def enrollment_reserve_view(request, pk):
+    enrollment = get_object_or_404(Enrollment, pk=pk)
+    if request.method == "POST":
+        enrollment.status = "reserved"
+        enrollment.note = request.POST.get("note", enrollment.note) or "Bảo lưu kết quả học tập"
+        enrollment.save()
+        messages.success(request, f"Đã chuyển trạng thái học viên {enrollment.student} sang Bảo lưu.")
+    return redirect("catalog:class_detail", pk=enrollment.course_class.pk)
+
+
+def enrollment_transfer_view(request, pk):
+    enrollment = get_object_or_404(Enrollment, pk=pk)
+    source_class_id = enrollment.course_class.pk
+
+    if request.method == "POST":
+        form = TransferEnrollmentForm(request.POST)
+        if form.is_valid():
+            target_class = form.cleaned_data["target_class"]
+            note_text = form.cleaned_data["note"] or f"Chuyển từ lớp {enrollment.course_class.code}"
+
+            if target_class.pk == enrollment.course_class.pk:
+                messages.warning(request, "Vui lòng chọn lớp khác lớp hiện tại.")
+                return redirect("catalog:enrollment_transfer", pk=enrollment.pk)
+
+            active_count_target = target_class.enrollments.filter(status="active").count()
+            if active_count_target >= target_class.room.capacity:
+                messages.error(
+                    request,
+                    f"Lớp {target_class.code} đã đủ sức chứa ({target_class.room.capacity} HV). Không thể chuyển lớp.",
+                )
+                return redirect("catalog:enrollment_transfer", pk=enrollment.pk)
+
+            enrollment.status = "transferred"
+            enrollment.note = f"{note_text} -> {target_class.code}"
+            enrollment.save()
+
+            new_enroll, created = Enrollment.objects.get_or_create(
+                course_class=target_class,
+                student=enrollment.student,
+                defaults={"status": "active", "note": f"Chuyển đến từ {enrollment.course_class.code}"},
+            )
+            if not created:
+                new_enroll.status = "active"
+                new_enroll.note = f"Chuyển đến từ {enrollment.course_class.code}"
+                new_enroll.save()
+
+            messages.success(request, f"Đã chuyển {enrollment.student} sang lớp {target_class.code}.")
+            return redirect("catalog:class_detail", pk=source_class_id)
+    else:
+        form = TransferEnrollmentForm()
+
+    return render(
+        request,
+        "catalog/enrollment_transfer.html",
+        {"enrollment": enrollment, "form": form},
+    )
