@@ -19,3 +19,20 @@ class InvoiceAdmin(admin.ModelAdmin):
 class PaymentAdmin(admin.ModelAdmin):
     list_display = ('invoice', 'amount', 'payment_method', 'payment_date', 'collected_by')
     list_filter = ('payment_method', 'payment_date')
+
+from django.contrib import admin
+from .models import Invoice, Payment, TeacherPayroll
+
+@admin.register(TeacherPayroll)
+class TeacherPayrollAdmin(admin.ModelAdmin):
+    list_display = (
+        "payroll_code",
+        "teacher_name",
+        "billing_month",
+        "sessions_taught",
+        "rate_per_session",
+        "total_salary",
+        "status",
+    )
+    list_filter = ("billing_month", "status")
+    search_fields = ("payroll_code", "teacher_name", "teacher_code")
