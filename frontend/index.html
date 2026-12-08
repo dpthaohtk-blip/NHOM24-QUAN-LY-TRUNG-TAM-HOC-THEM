@@ -2,10 +2,48 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <title>Quản lý Trung tâm Học thêm</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quản lý Trung tâm Học thêm — Python</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f8fafc; color: #0f172a; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+    nav { display: flex; gap: 8px; margin-bottom: 20px; }
+    nav button { padding: 8px 14px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; cursor: pointer; }
+    nav button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+    main { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+  </style>
 </head>
 <body>
-  <h1>Quản lý Trung tâm Học thêm</h1>
-  <p>Khởi tạo cấu trúc Frontend thành công (Sprint 0).</p>
+  <header>
+    <h1>Hệ thống Quản lý Trung tâm Học thêm</h1>
+    <span id="backendStatus">Đang kiểm tra backend Python...</span>
+  </header>
+
+  <nav>
+    <button class="active" onclick="selectNav(this, 'attendance')">Sổ điểm danh</button>
+    <button onclick="selectNav(this, 'scores')">Nhập bảng điểm</button>
+    <button onclick="selectNav(this, 'portal')">Cổng thông tin học viên</button>
+  </nav>
+
+  <main id="workspace">
+    <p>Khung giao diện đã sẵn sàng cho các chức năng điểm danh, nhập điểm và cổng thông tin học viên.</p>
+  </main>
+
+  <script>
+    function selectNav(btn, moduleName) {
+      document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById("workspace").innerHTML = `<p>Đang chọn phân hệ: <strong>${moduleName}</strong></p>`;
+    }
+
+    async function loadHealth() {
+      const res = await fetch("/api/health");
+      const data = await res.json();
+      document.getElementById("backendStatus").textContent =
+        `Backend: ${data.language} / ${data.framework} (${data.status})`;
+    }
+
+    loadHealth();
+  </script>
 </body>
 </html>
