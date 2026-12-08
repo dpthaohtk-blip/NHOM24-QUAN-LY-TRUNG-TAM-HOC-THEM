@@ -1,3 +1,19 @@
 from django.db import models
 
 # Create your models here.
+from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+
+class User(AbstractUser):
+    ADMIN = 'ADMIN'
+    STAFF = 'STAFF'
+    TEACHER = 'TEACHER'
+    STUDENT = 'STUDENT'
+
+    ROLE_CHOICES = [
+        (ADMIN, 'Quản trị viên (Admin)'),
+        (STAFF, 'Nhân viên (Staff)'),
+        (TEACHER, 'Giáo viên (Teacher)'),
+        (STUDENT, 'Học viên (Student)'),
+    ]
