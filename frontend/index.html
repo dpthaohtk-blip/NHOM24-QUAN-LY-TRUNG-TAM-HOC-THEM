@@ -3,47 +3,210 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Quản lý Trung tâm Học thêm — Python</title>
+  <title>TCM-18 · Điểm danh, Nhập điểm & Cổng học viên</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 24px; background: #f8fafc; color: #0f172a; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
     nav { display: flex; gap: 8px; margin-bottom: 20px; }
     nav button { padding: 8px 14px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; cursor: pointer; }
     nav button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
-    main { background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    section { display: none; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    section.active { display: block; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+    th, td { border: 1px solid #e2e8f0; padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    input, select { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; }
+    .btn-save { margin-top: 12px; padding: 9px 16px; background: #16a34a; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    .msg { margin-top: 10px; font-weight: bold; color: #15803d; }
   </style>
 </head>
 <body>
   <header>
-    <h1>Hệ thống Quản lý Trung tâm Học thêm</h1>
-    <span id="backendStatus">Đang kiểm tra backend Python...</span>
+    <h1>Sổ Điểm danh, Nhập điểm & Cổng thông tin Học viên</h1>
+    <span id="backendStatus">Python + Flask</span>
   </header>
 
   <nav>
-    <button class="active" onclick="selectNav(this, 'attendance')">Sổ điểm danh</button>
-    <button onclick="selectNav(this, 'scores')">Nhập bảng điểm</button>
-    <button onclick="selectNav(this, 'portal')">Cổng thông tin học viên</button>
+    <button class="active" onclick="showSection('attendance-sec', this)">1. Sổ điểm danh</button>
+    <button onclick="showSection('scores-sec', this)">2. Nhập bảng điểm</button>
+    <button onclick="showSection('portal-sec', this)">3. Cổng thông tin học viên</button>
   </nav>
 
-  <main id="workspace">
-    <p>Khung giao diện đã sẵn sàng cho các chức năng điểm danh, nhập điểm và cổng thông tin học viên.</p>
-  </main>
+  <section id="attendance-sec" class="active">
+    <h2>Điểm danh nhanh theo buổi học</h2>
+    <label>Buổi học: <select id="attSessionSelect" onchange="renderAttendanceRows()"></select></label>
+    <table>
+      <thead>
+        <tr><th>Học viên</th><th>Trạng thái</th><th>Ghi chú</th></tr>
+      </thead>
+      <tbody id="attTableBody"></tbody>
+    </table>
+    <button class="btn-save" onclick="submitAttendance()">Lưu điểm danh</button>
+    <div id="attMsg" class="msg"></div>
+  </section>
+
+  <section id="scores-sec">
+    <h2>Nhập bảng điểm định kỳ cho lớp</h2>
+    <label>Tên bài kiểm tra: <input type="text" id="examNameInput" placeholder="Ví dụ: Kiểm tra 15 phút" /></label>
+    <table>
+      <thead>
+        <tr><th>Học viên</th><th>Điểm (0 - 10)</th><th>Nhận xét</th></tr>
+      </thead>
+      <tbody id="scoreTableBody"></tbody>
+    </table>
+    <button class="btn-save" onclick="submitScores()">Lưu bảng điểm</button>
+    <div id="scoreMsg" class="msg"></div>
+  </section>
+
+  <section id="portal-sec">
+    <h2>Cổng thông tin cá nhân Học viên / Phụ huynh</h2>
+    <label>Chọn học viên: <select id="portalStudentSelect" onchange="renderPortal()"></select></label>
+    <p><strong>Tỷ lệ chuyên cần:</strong> <span id="attRateValue">0%</span></p>
+
+    <h3>Thời khóa biểu cá nhân</h3>
+    <table>
+      <thead><tr><th>Buổi</th><th>Ngày</th><th>Giờ học</th><th>Phòng</th><th>Trạng thái</th></tr></thead>
+      <tbody id="portalScheduleBody"></tbody>
+    </table>
+
+    <h3>Tra cứu điểm số</h3>
+    <table>
+      <thead><tr><th>Bài kiểm tra</th><th>Điểm</th><th>Nhận xét</th></tr></thead>
+      <tbody id="portalScoresBody"></tbody>
+    </table>
+  </section>
 
   <script>
-    function selectNav(btn, moduleName) {
+    let state = { classes: [], sessions: [], students: [], attendances: [], scores: [] };
+
+    function showSection(id, btn) {
+      document.querySelectorAll("section").forEach((s) => s.classList.remove("active"));
       document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById("workspace").innerHTML = `<p>Đang chọn phân hệ: <strong>${moduleName}</strong></p>`;
+      document.getElementById(id).classList.add("active");
+      if (btn) btn.classList.add("active");
+      if (id === "portal-sec") renderPortal();
     }
 
-    async function loadHealth() {
-      const res = await fetch("/api/health");
+    async function loadOverview() {
+      const res = await fetch("/api/overview");
+      state = await res.json();
+      renderSessionSelect();
+      renderAttendanceRows();
+      renderScoreRows();
+      renderStudentSelect();
+      renderPortal();
+    }
+
+    function renderSessionSelect() {
+      const sel = document.getElementById("attSessionSelect");
+      const prev = sel.value;
+      sel.innerHTML = state.sessions.map((s) =>
+        `<option value="${s.id}">Buổi #${s.id} - ${s.session_date} (${s.time_slot})</option>`
+      ).join("");
+      if (prev) sel.value = prev;
+    }
+
+    function renderAttendanceRows() {
+      const sessionId = Number(document.getElementById("attSessionSelect").value);
+      const tbody = document.getElementById("attTableBody");
+      tbody.innerHTML = state.students.map((st) => {
+        const found = state.attendances.find((a) => a.session_id === sessionId && a.student_id === st.id);
+        const status = found ? found.status : "present";
+        const note = found ? found.note : "";
+        return `
+          <tr data-student-id="${st.id}">
+            <td>${st.full_name}</td>
+            <td>
+              <label><input type="radio" name="st_${st.id}" value="present" ${status === "present" ? "checked" : ""} /> Có mặt</label>
+              <label style="margin-left:8px;"><input type="radio" name="st_${st.id}" value="absent" ${status === "absent" ? "checked" : ""} /> Vắng</label>
+              <label style="margin-left:8px;"><input type="radio" name="st_${st.id}" value="late" ${status === "late" ? "checked" : ""} /> Đi muộn</label>
+            </td>
+            <td><input type="text" class="note-input" value="${note}" placeholder="Ghi chú..." /></td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    async function submitAttendance() {
+      const session_id = Number(document.getElementById("attSessionSelect").value);
+      const records = [...document.querySelectorAll("#attTableBody tr")].map((tr) => {
+        const student_id = Number(tr.dataset.studentId);
+        return {
+          student_id,
+          status: tr.querySelector(`input[name="st_${student_id}"]:checked`).value,
+          note: tr.querySelector(".note-input").value,
+        };
+      });
+      const res = await fetch("/api/attendance", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id, records }),
+      });
       const data = await res.json();
-      document.getElementById("backendStatus").textContent =
-        `Backend: ${data.language} / ${data.framework} (${data.status})`;
+      document.getElementById("attMsg").textContent = data.message;
+      await loadOverview();
     }
 
-    loadHealth();
+    function renderScoreRows() {
+      const tbody = document.getElementById("scoreTableBody");
+      tbody.innerHTML = state.students.map((st) => `
+        <tr data-student-id="${st.id}">
+          <td>${st.full_name}</td>
+          <td><input type="number" step="0.25" min="0" max="10" class="sc-input" placeholder="0 - 10" /></td>
+          <td><input type="text" class="cmt-input" placeholder="Nhận xét..." /></td>
+        </tr>
+      `).join("");
+    }
+
+    async function submitScores() {
+      const exam_name = document.getElementById("examNameInput").value;
+      const scores = [...document.querySelectorAll("#scoreTableBody tr")].map((tr) => ({
+        student_id: Number(tr.dataset.studentId),
+        score: tr.querySelector(".sc-input").value,
+        comment: tr.querySelector(".cmt-input").value,
+      })).filter((x) => x.score !== "");
+
+      const res = await fetch("/api/scores", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ class_id: 1, exam_name, scores }),
+      });
+      const data = await res.json();
+      document.getElementById("scoreMsg").textContent = data.message;
+      await loadOverview();
+    }
+
+    function renderStudentSelect() {
+      const sel = document.getElementById("portalStudentSelect");
+      const prev = sel.value;
+      sel.innerHTML = state.students.map((st) => `<option value="${st.id}">${st.full_name}</option>`).join("");
+      if (prev) sel.value = prev;
+    }
+
+    function renderPortal() {
+      const studentId = Number(document.getElementById("portalStudentSelect").value);
+      const myAtt = state.attendances.filter((a) => a.student_id === studentId);
+      const presentCnt = myAtt.filter((a) => a.status === "present").length;
+      const rate = myAtt.length ? Math.round((presentCnt / myAtt.length) * 100) : 0;
+      document.getElementById("attRateValue").textContent = `${rate}% (${presentCnt}/${myAtt.length})`;
+
+      document.getElementById("portalScheduleBody").innerHTML = state.sessions.map((s) => `
+        <tr>
+          <td>Buổi #${s.id}</td>
+          <td>${s.session_date}</td>
+          <td>${s.time_slot}</td>
+          <td>${s.room}</td>
+          <td>${s.is_completed ? "Đã điểm danh" : "Chưa điểm danh"}</td>
+        </tr>
+      `).join("");
+
+      const myScores = state.scores.filter((sc) => sc.student_id === studentId);
+      document.getElementById("portalScoresBody").innerHTML = myScores.length
+        ? myScores.map((sc) => `<tr><td>${sc.exam_name}</td><td>${sc.score}</td><td>${sc.comment}</td></tr>`).join("")
+        : `<tr><td colspan="3">Chưa có điểm</td></tr>`;
+    }
+
+    loadOverview();
   </script>
 </body>
 </html>
