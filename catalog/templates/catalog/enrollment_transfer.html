@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Chuyển lớp học viên</title>
+</head>
+<body>
+  <h2>Chuyển lớp cho: {{ enrollment.student }}</h2>
+  <p>Lớp hiện tại: <b>{{ enrollment.course_class }}</b></p>
+
+  {% if messages %}
+    <ul>
+      {% for msg in messages %}
+        <li>{{ msg }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Xác nhận chuyển lớp</button>
+    <a href="{% url 'catalog:class_detail' enrollment.course_class.pk %}">Hủy</a>
+  </form>
+</body>
+</html>
