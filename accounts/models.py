@@ -40,3 +40,19 @@ class User(AbstractUser):
         default=STUDENT,
         verbose_name='Vai trò'
     )
+
+    phone = models.CharField(
+        max_length=15,
+        blank=True,
+        null=True,
+        verbose_name='Số điện thoại'
+    )
+    address = models.CharField(
+        max_length=255,
+        blank=True,
+        null=True,
+        verbose_name='Địa chỉ'
+    )
+
+    def __str__(self):
+        return f"{self.username} ({self.get_role_display()})"
