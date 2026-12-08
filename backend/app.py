@@ -64,7 +64,17 @@ def health_check():
 def get_overview():
     conn = get_connection()
     classes = [dict(row) for row in conn.execute("SELECT * FROM course_classes").fetchall()]
-    sessions = [dict(row) for row in conn.execute("SELECT * FROM lesson_sessions ORDER BY session_date").fetchall()]
+    sessions = [
+        dict(row)
+        for row in conn.execute(
+            """
+            SELECT ls.*,
+                   (SELECT COUNT(*) FROM attendances a WHERE a.session_id = ls.id) AS attendance_count
+            FROM lesson_sessions ls
+            ORDER BY ls.session_date, ls.id
+            """
+        ).fetchall()
+    ]
     students = [dict(row) for row in conn.execute("SELECT * FROM students").fetchall()]
     attendances = [dict(row) for row in conn.execute("SELECT * FROM attendances").fetchall()]
     scores = [dict(row) for row in conn.execute("SELECT * FROM exam_scores").fetchall()]
@@ -76,6 +86,34 @@ def get_overview():
         "attendances": attendances,
         "scores": scores,
     })
+
+
+@app.route("/api/sessions/<int:session_id>/attendance", methods=["GET"])
+def get_session_attendance(session_id):
+    conn = get_connection()
+    session_row = conn.execute("SELECT * FROM lesson_sessions WHERE id = ?", (session_id,)).fetchone()
+    if not session_row:
+        conn.close()
+        return jsonify({"message": "Không tìm thấy buổi học."}), 404
+
+    records = [
+        dict(row)
+        for row in conn.execute(
+            """
+            SELECT s.id AS student_id, s.full_name,
+                   COALESCE(a.status, 'present') AS status,
+                   COALESCE(a.note, '') AS note
+            FROM students s
+            LEFT JOIN attendances a
+              ON a.student_id = s.id AND a.session_id = ?
+            WHERE s.class_id = ?
+            ORDER BY s.id
+            """,
+            (session_id, session_row["class_id"]),
+        ).fetchall()
+    ]
+    conn.close()
+    return jsonify({"session": dict(session_row), "records": records})
 
 
 @app.route("/api/attendance", methods=["POST"])
@@ -103,7 +141,7 @@ def save_attendance():
     conn.execute("UPDATE lesson_sessions SET is_completed = 1 WHERE id = ?", (session_id,))
     conn.commit()
     conn.close()
-    return jsonify({"message": "Đã lưu sổ điểm danh thành công."})
+    return jsonify({"message": f"Đã lưu điểm danh cho buổi #{session_id} và cập nhật trạng thái lịch."})
 
 
 @app.route("/api/scores", methods=["POST"])
