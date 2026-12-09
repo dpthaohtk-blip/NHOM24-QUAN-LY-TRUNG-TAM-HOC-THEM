@@ -29,3 +29,7 @@ def login_view(request):
         return render(request, 'accounts/login.html', {'username': username})
 
     return render(request, 'accounts/login.html')
+def logout_view(request):
+    logout(request)
+    messages.info(request, 'Bạn đã đăng xuất khỏi hệ thống.')
+    return redirect('accounts:login')
