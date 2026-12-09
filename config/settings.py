@@ -41,7 +41,9 @@ INSTALLED_APPS = [
     'catalog',
     'user_accounts',
     'finance',
+    'accounts',
 ]
+AUTH_USER_MODEL = 'accounts.User'
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
