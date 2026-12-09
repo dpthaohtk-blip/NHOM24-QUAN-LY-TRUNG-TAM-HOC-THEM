@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Quản lý Trung tâm Học thêm</title>
+
+    <style>
+        :root {
+            color-scheme: light;
+            font-family: "Segoe UI", system-ui, sans-serif;
+            color: #102846;
+            background: #f2f7fd;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+        }
+
+        main {
+            width: min(1120px, calc(100% - 40px));
+            margin: 34px auto 56px;
+        }
+
+        .hero {
+            display: grid;
+            grid-template-columns: 1.03fr 1fr;
+            overflow: hidden;
+            border-radius: 28px;
+            background: linear-gradient(135deg, #08294d, #075899);
+            color: #fff;
+        }
+
+        .hero-copy {
+            padding: clamp(28px, 5vw, 64px);
+            align-self: center;
+        }
+
+        .hero h1 {
+            max-width: 12ch;
+            margin: 0;
+            font-size: clamp(2rem, 4.2vw, 3.65rem);
+            line-height: 1.08;
+            letter-spacing: -.035em;
+        }
+
+        .hero-highlight {
+            color: #bde6ff;
+        }
+
+        .hero p {
+            max-width: 34ch;
+            margin: 17px 0 24px;
+            color: #e9f5ff;
+            line-height: 1.6;
+        }
+
+        .hero-action {
+            display: inline-block;
+            padding: 11px 17px;
+            border-radius: 12px;
+            color: #0a416d;
+            background: #fff;
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .hero-photo {
+            position: relative;
+            min-height: 305px;
+            background: #d8eafb;
+        }
+
+        .hero-photo img {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center 55%;
+        }
+
+        h2 {
+            margin: 36px 0 16px;
+            font-size: 1.5rem;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 13px;
+        }
+
+        .card {
+            display: grid;
+            align-content: start;
+            gap: 7px;
+            min-height: 158px;
+            padding: 18px;
+            border: 1px solid #cddff2;
+            border-radius: 19px;
+            background: #fff;
+            color: inherit;
+            text-decoration: none;
+            transition: border-color .18s, box-shadow .18s;
+        }
+
+        .card:hover {
+            border-color: #337eb8;
+            box-shadow: 0 8px 20px #0a416d19;
+        }
+
+        a:focus-visible {
+            outline: 3px solid #075899;
+            outline-offset: 4px;
+        }
+
+        .hero-action:focus-visible {
+            outline-color: #bde6ff;
+        }
+
+        .card-icon {
+            display: grid;
+            place-items: center;
+            width: 43px;
+            height: 43px;
+            margin-bottom: 3px;
+            border-radius: 12px;
+            background: #e5f2ff;
+            color: #075899;
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+
+        .card-name {
+            color: #084e85;
+            font-size: 1.05rem;
+            font-weight: 750;
+        }
+
+        .card-description {
+            color: #39536c;
+            font-size: .875rem;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 720px) {
+            main {
+                width: calc(100% - 28px);
+                margin-top: 16px;
+            }
+
+            .hero {
+                grid-template-columns: 1fr;
+                border-radius: 22px;
+            }
+
+            .hero-photo {
+                min-height: 215px;
+            }
+
+            .cards {
+                grid-template-columns: repeat(auto-fit, minmax(144px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="hero" aria-labelledby="page-title">
+            <div class="hero-copy">
+                <h1 id="page-title">
+                    Quản lý <span class="hero-highlight">Trung tâm Học thêm</span>
+                </h1>
+                <p>Theo dõi học viên, tổ chức lớp học và quản lý học phí.</p>
+                <a class="hero-action" href="{% url 'catalog:class_list' %}">
+                    Xem lớp học <span aria-hidden="true">→</span>
+                </a>
+            </div>
+
+            <div class="hero-photo">
+                <img
+                    src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&amp;fit=crop&amp;w=1000&amp;q=85"
+                    alt="Một nhóm học viên cùng trao đổi bài trong thư viện"
+                    width="1000"
+                    height="667"
+                >
+            </div>
+        </section>
+
+        <h2 id="management-title">Chức năng quản lý</h2>
+
+        <nav class="cards" aria-labelledby="management-title">
+            <a class="card" href="{% url 'catalog:student_list' %}">
+                <span class="card-icon" aria-hidden="true">→</span>
+                <span class="card-name">Học viên</span>
+                <span class="card-description">Tra cứu và cập nhật hồ sơ.</span>
+            </a>
+
+            <a class="card" href="{% url 'catalog:class_list' %}">
+                <span class="card-icon" aria-hidden="true">→</span>
+                <span class="card-name">Lớp học</span>
+                <span class="card-description">Quản lý lớp và ghi danh.</span>
+            </a>
+
+            <a class="card" href="{% url 'catalog:subject_list' %}">
+                <span class="card-icon" aria-hidden="true">→</span>
+                <span class="card-name">Môn học</span>
+                <span class="card-description">Xem và cập nhật danh mục môn.</span>
+            </a>
+
+            <a class="card" href="{% url 'catalog:room_list' %}">
+                <span class="card-icon" aria-hidden="true">→</span>
+                <span class="card-name">Phòng học</span>
+                <span class="card-description">Tra cứu và quản lý phòng.</span>
+            </a>
+
+            <a class="card" href="{% url 'finance:invoice_list' %}">
+                <span class="card-icon" aria-hidden="true">→</span>
+                <span class="card-name">Học phí</span>
+                <span class="card-description">Theo dõi hóa đơn và thanh toán.</span>
+            </a>
+        </nav>
+    </main>
+</body>
+</html>
