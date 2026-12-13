@@ -100,3 +100,48 @@ def record_payment(request, invoice_id):
             messages.success(request, f"Đã ghi nhận thu {amount:,.0f}đ cho hóa đơn {invoice.invoice_code}.")
     return redirect('finance:invoice_list')
 
+import uuid
+from decimal import Decimal
+from django.db import transaction
+from .models import TeacherPayroll
+
+
+@transaction.atomic
+def generate_monthly_payrolls(billing_month, teacher_records):
+    """
+    teacher_records: danh sách dict dạng:
+    {
+        "teacher_code": "GV01",
+        "teacher_name": "Nguyễn Văn A",
+        "sessions_taught": 12,
+        "rate_per_session": Decimal("250000"),
+        "bonus": Decimal("0"),
+        "deduction": Decimal("0"),
+    }
+    """
+    created_or_updated = []
+    for item in teacher_records:
+        teacher_code = item["teacher_code"].strip()
+        payroll_code = f"LUONG-{billing_month.replace('-', '')}-{teacher_code}"
+        payroll, created = TeacherPayroll.objects.get_or_create(
+            teacher_code=teacher_code,
+            billing_month=billing_month,
+            defaults={
+                "payroll_code": payroll_code,
+                "teacher_name": item["teacher_name"],
+                "sessions_taught": item.get("sessions_taught", 0),
+                "rate_per_session": Decimal(str(item.get("rate_per_session", 0))),
+                "bonus": Decimal(str(item.get("bonus", 0))),
+                "deduction": Decimal(str(item.get("deduction", 0))),
+            },
+        )
+        if not created:
+            payroll.teacher_name = item["teacher_name"]
+            payroll.sessions_taught = item.get("sessions_taught", payroll.sessions_taught)
+            payroll.rate_per_session = Decimal(str(item.get("rate_per_session", payroll.rate_per_session)))
+            payroll.bonus = Decimal(str(item.get("bonus", payroll.bonus)))
+            payroll.deduction = Decimal(str(item.get("deduction", payroll.deduction)))
+            payroll.save()
+        created_or_updated.append(payroll)
+    return created_or_updated
+

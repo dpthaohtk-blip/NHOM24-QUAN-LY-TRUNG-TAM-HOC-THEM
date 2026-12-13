@@ -1,5 +1,5 @@
-from dataclasses import dataclass
-from datetime import date, time, datetime
+from dataclasses import dataclass, replace
+from datetime import date, time, datetime, timedelta
 from uuid import uuid4
 
 
@@ -53,7 +53,6 @@ def find_conflicts(
             conflicts.append(f"Trùng giáo viên với buổi học {existing.id}")
 
     return conflicts
-from datetime import timedelta
 
 
 def generate_lesson_sessions(
@@ -76,6 +75,9 @@ def generate_lesson_sessions(
 
     if start_time >= end_time:
         raise ValueError("Giờ bắt đầu phải trước giờ kết thúc.")
+
+    if any(not isinstance(d, int) or d < 0 or d > 6 for d in weekdays):
+        raise ValueError("Danh sách thứ trong tuần phải nằm trong khoảng 0..6.")
 
     created_sessions = []
     errors = []
@@ -108,3 +110,42 @@ def generate_lesson_sessions(
         current_date += timedelta(days=1)
 
     return created_sessions, errors
+
+
+def reschedule_lesson_session(
+    session: LessonSession,
+    all_sessions: list[LessonSession],
+    new_date: date | None = None,
+    new_start_time: time | None = None,
+    new_end_time: time | None = None,
+    new_teacher_id: str | None = None,
+    new_room_id: str | None = None,
+    new_status: str | None = None
+) -> tuple[LessonSession | None, list[str]]:
+    """
+    Cập nhật lịch dạy bù / đổi giờ / đổi giáo viên / đổi phòng cho một buổi học.
+    Nếu bị trùng lịch thì trả về (None, conflicts) và không làm hỏng buổi gốc.
+    """
+    updated = replace(
+        session,
+        lesson_date=new_date if new_date is not None else session.lesson_date,
+        start_time=new_start_time if new_start_time is not None else session.start_time,
+        end_time=new_end_time if new_end_time is not None else session.end_time,
+        teacher_id=new_teacher_id if new_teacher_id is not None else session.teacher_id,
+        room_id=new_room_id if new_room_id is not None else session.room_id,
+        status=new_status if new_status is not None else session.status,
+    )
+
+    if updated.status == "CANCELLED":
+        return updated, []
+
+    conflicts = find_conflicts(
+        updated,
+        all_sessions,
+        exclude_session_id=session.id
+    )
+
+    if conflicts:
+        return None, conflicts
+
+    return updated, []

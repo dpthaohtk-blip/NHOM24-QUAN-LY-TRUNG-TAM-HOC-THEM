@@ -1,7 +1,8 @@
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
-
+from datetime import date
+from decimal import Decimal
 
 class Invoice(models.Model):
     STATUS_CHOICES = [
@@ -76,3 +77,44 @@ class Payment(models.Model):
 
     def __str__(self):
         return f"Thu {self.amount}đ - {self.invoice.invoice_code}"
+
+class TeacherPayroll(models.Model):
+    STATUS_CHOICES = [
+        ("DRAFT", "Nháp"),
+        ("APPROVED", "Đã duyệt"),
+        ("PAID", "Đã chi lương"),
+    ]
+
+    payroll_code = models.CharField(max_length=30, unique=True)
+    teacher_name = models.CharField(max_length=120)
+    teacher_code = models.CharField(max_length=30, blank=True)
+    billing_month = models.CharField(max_length=7)  # Định dạng YYYY-MM, ví dụ "2026-12"
+    sessions_taught = models.PositiveIntegerField(default=0)
+    rate_per_session = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    bonus = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    deduction = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    total_salary = models.DecimalField(max_digits=12, decimal_places=2, default=0)
+    status = models.CharField(max_length=15, choices=STATUS_CHOICES, default="DRAFT")
+    paid_date = models.DateField(null=True, blank=True)
+    note = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-billing_month", "teacher_name"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["teacher_code", "billing_month"],
+                name="unique_teacher_payroll_per_month",
+            )
+        ]
+
+    def save(self, *args, **kwargs):
+        sessions_amount = Decimal(self.sessions_taught) * self.rate_per_session
+        net_salary = sessions_amount + self.bonus - self.deduction
+        self.total_salary = max(net_salary, Decimal("0.00"))
+        if self.status == "PAID" and self.paid_date is None:
+            self.paid_date = date.today()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f"{self.payroll_code} - {self.teacher_name} ({self.billing_month})"
