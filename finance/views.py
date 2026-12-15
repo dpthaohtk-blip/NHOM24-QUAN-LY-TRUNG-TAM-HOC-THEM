@@ -145,3 +145,103 @@ def generate_monthly_payrolls(billing_month, teacher_records):
         created_or_updated.append(payroll)
     return created_or_updated
 
+from decimal import Decimal
+from django.contrib import messages
+from django.db.models import Sum
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+from .models import TeacherPayroll
+
+
+def payroll_list(request):
+    selected_month = request.GET.get("month", "").strip()
+    selected_status = request.GET.get("status", "").strip()
+
+    queryset = TeacherPayroll.objects.all()
+    if selected_month:
+        queryset = queryset.filter(billing_month=selected_month)
+    if selected_status:
+        queryset = queryset.filter(status=selected_status)
+
+    summary = queryset.aggregate(
+        total_payroll=Sum("total_salary"),
+        total_sessions=Sum("sessions_taught"),
+    )
+
+    context = {
+        "payrolls": queryset,
+        "selected_month": selected_month,
+        "selected_status": selected_status,
+        "status_choices": TeacherPayroll.STATUS_CHOICES,
+        "total_payroll": summary["total_payroll"] or Decimal("0"),
+        "total_sessions": summary["total_sessions"] or 0,
+        "default_month": timezone.now().strftime("%Y-%m"),
+    }
+    return render(request, "finance/payroll_list.html", context)
+
+
+@require_POST
+def generate_payroll_view(request):
+    billing_month = request.POST.get("billing_month", "").strip()
+    teacher_code = request.POST.get("teacher_code", "").strip()
+    teacher_name = request.POST.get("teacher_name", "").strip()
+    sessions_raw = request.POST.get("sessions_taught", "0").strip()
+    rate_raw = request.POST.get("rate_per_session", "0").strip()
+    bonus_raw = request.POST.get("bonus", "0").strip()
+    deduction_raw = request.POST.get("deduction", "0").strip()
+
+    if not billing_month or not teacher_code or not teacher_name:
+        messages.error(request, "Vui lòng nhập đầy đủ kỳ lương, mã giáo viên và tên giáo viên.")
+        return redirect("finance:payroll_list")
+
+    try:
+        sessions_taught = max(int(sessions_raw or 0), 0)
+        rate_per_session = Decimal(rate_raw or "0")
+        bonus = Decimal(bonus_raw or "0")
+        deduction = Decimal(deduction_raw or "0")
+    except Exception:
+        messages.error(request, "Số buổi hoặc mức tiền không hợp lệ.")
+        return redirect("finance:payroll_list")
+
+    payroll_code = f"LUONG-{billing_month.replace('-', '')}-{teacher_code}"
+    payroll, created = TeacherPayroll.objects.get_or_create(
+        teacher_code=teacher_code,
+        billing_month=billing_month,
+        defaults={
+            "payroll_code": payroll_code,
+            "teacher_name": teacher_name,
+            "sessions_taught": sessions_taught,
+            "rate_per_session": rate_per_session,
+            "bonus": bonus,
+            "deduction": deduction,
+        },
+    )
+    if not created:
+        payroll.teacher_name = teacher_name
+        payroll.sessions_taught = sessions_taught
+        payroll.rate_per_session = rate_per_session
+        payroll.bonus = bonus
+        payroll.deduction = deduction
+        payroll.save()
+        messages.success(request, f"Đã cập nhật bảng lương {payroll.payroll_code}.")
+    else:
+        messages.success(request, f"Đã tạo bảng lương {payroll.payroll_code}.")
+
+    return redirect(f"/finance/payrolls/?month={billing_month}")
+
+
+@require_POST
+def update_payroll_status(request, payroll_id):
+    payroll = get_object_or_404(TeacherPayroll, pk=payroll_id)
+    new_status = request.POST.get("status", "").strip()
+    valid_statuses = {code for code, _ in TeacherPayroll.STATUS_CHOICES}
+
+    if new_status in valid_statuses:
+        payroll.status = new_status
+        payroll.save()
+        messages.success(request, f"Đã cập nhật trạng thái cho {payroll.payroll_code}.")
+    else:
+        messages.error(request, "Trạng thái bảng lương không hợp lệ.")
+
+    return redirect(request.META.get("HTTP_REFERER", "finance:payroll_list"))
