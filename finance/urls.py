@@ -8,3 +8,12 @@ urlpatterns = [
     path('invoices/generate/', views.generate_monthly_invoices, name='generate_invoices'),
     path('invoices/<int:invoice_id>/pay/', views.record_payment, name='record_payment'),
 ]
+
+app_name = "finance"
+
+urlpatterns = [
+    # Các route hóa đơn hiện có của bạn giữ nguyên ở đây...
+    path("payrolls/", views.payroll_list, name="payroll_list"),
+    path("payrolls/generate/", views.generate_payroll_view, name="generate_payroll"),
+    path("payrolls/<int:payroll_id>/status/", views.update_payroll_status, name="update_payroll_status"),
+]
