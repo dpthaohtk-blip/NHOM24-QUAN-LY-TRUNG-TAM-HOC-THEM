@@ -245,3 +245,74 @@ def update_payroll_status(request, payroll_id):
         messages.error(request, "Trạng thái bảng lương không hợp lệ.")
 
     return redirect(request.META.get("HTTP_REFERER", "finance:payroll_list"))
+
+
+import json
+from decimal import Decimal
+from django.db.models import Sum
+from django.shortcuts import render
+from django.utils import timezone
+from .models import Invoice, Payment, TeacherPayroll
+
+
+def finance_dashboard(request):
+    selected_month = request.GET.get("month", "").strip()
+
+    invoices_qs = Invoice.objects.all()
+    payments_qs = Payment.objects.select_related("invoice")
+    payrolls_qs = TeacherPayroll.objects.all()
+
+    if selected_month:
+        invoices_qs = invoices_qs.filter(billing_month=selected_month)
+        payments_qs = payments_qs.filter(invoice__billing_month=selected_month)
+        payrolls_qs = payrolls_qs.filter(billing_month=selected_month)
+
+    invoice_stats = invoices_qs.aggregate(
+        total_billed=Sum("total_amount"),
+        total_paid_invoice=Sum("paid_amount"),
+    )
+    payment_stats = payments_qs.aggregate(total_collected=Sum("amount"))
+    payroll_stats = payrolls_qs.aggregate(total_payroll=Sum("total_salary"))
+
+    total_billed = invoice_stats["total_billed"] or Decimal("0")
+    total_collected = payment_stats["total_collected"] or invoice_stats["total_paid_invoice"] or Decimal("0")
+    total_unpaid = max(total_billed - total_collected, Decimal("0"))
+    total_payroll = payroll_stats["total_payroll"] or Decimal("0")
+    net_balance = total_collected - total_payroll
+
+    # Tổng hợp dữ liệu biểu đồ theo tháng (tối đa 6 kỳ gần nhất)
+    months = sorted(
+        set(Invoice.objects.values_list("billing_month", flat=True))
+        | set(TeacherPayroll.objects.values_list("billing_month", flat=True))
+    )[-6:]
+
+    revenue_by_month = dict(
+        Invoice.objects.filter(billing_month__in=months)
+        .values("billing_month")
+        .annotate(total=Sum("paid_amount"))
+        .values_list("billing_month", "total")
+    )
+    payroll_by_month = dict(
+        TeacherPayroll.objects.filter(billing_month__in=months)
+        .values("billing_month")
+        .annotate(total=Sum("total_salary"))
+        .values_list("billing_month", "total")
+    )
+
+    chart_labels = months
+    chart_revenue = [float(revenue_by_month.get(m) or 0) for m in months]
+    chart_payroll = [float(payroll_by_month.get(m) or 0) for m in months]
+
+    context = {
+        "selected_month": selected_month,
+        "default_month": timezone.now().strftime("%Y-%m"),
+        "total_billed": total_billed,
+        "total_collected": total_collected,
+        "total_unpaid": total_unpaid,
+        "total_payroll": total_payroll,
+        "net_balance": net_balance,
+        "chart_labels_json": json.dumps(chart_labels),
+        "chart_revenue_json": json.dumps(chart_revenue),
+        "chart_payroll_json": json.dumps(chart_payroll),
+    }
+    return render(request, "finance/dashboard.html", context)
