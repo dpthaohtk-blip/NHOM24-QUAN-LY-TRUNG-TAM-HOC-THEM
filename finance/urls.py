@@ -17,3 +17,5 @@ urlpatterns = [
     path("payrolls/generate/", views.generate_payroll_view, name="generate_payroll"),
     path("payrolls/<int:payroll_id>/status/", views.update_payroll_status, name="update_payroll_status"),
 ]
+
+path("dashboard/", views.finance_dashboard, name="dashboard"),
