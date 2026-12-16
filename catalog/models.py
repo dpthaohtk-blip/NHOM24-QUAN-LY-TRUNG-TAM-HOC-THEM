@@ -136,3 +136,140 @@ class StudentProfile(models.Model):
 
     def __str__(self):
         return f"{self.student_code} - {self.full_name}"
+from django.conf import settings
+from django.core.exceptions import ValidationError
+from django.utils import timezone
+
+
+class CourseClass(models.Model):
+    STATUS_CHOICES = [
+        ("planned", "Sắp khai giảng"),
+        ("active", "Đang học"),
+        ("completed", "Đã kết thúc"),
+        ("cancelled", "Đã hủy"),
+    ]
+
+    code = models.CharField(max_length=30, unique=True, verbose_name="Mã lớp học")
+    name = models.CharField(max_length=150, verbose_name="Tên lớp học")
+    subject = models.ForeignKey(
+        Subject,
+        on_delete=models.PROTECT,
+        related_name="course_classes",
+        verbose_name="Môn học",
+    )
+    room = models.ForeignKey(
+        Room,
+        on_delete=models.PROTECT,
+        related_name="course_classes",
+        verbose_name="Phòng học",
+    )
+    teacher = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="teaching_classes",
+        verbose_name="Giáo viên phụ trách",
+    )
+    schedule_text = models.CharField(
+        max_length=200,
+        blank=True,
+        verbose_name="Lịch học",
+    )
+    start_date = models.DateField(null=True, blank=True, verbose_name="Ngày khai giảng")
+    end_date = models.DateField(null=True, blank=True, verbose_name="Ngày kết thúc")
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="planned",
+        verbose_name="Trạng thái lớp",
+    )
+    is_active = models.BooleanField(default=True, verbose_name="Đang mở")
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Lớp học"
+        verbose_name_plural = "Danh sách lớp học"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"{self.code} - {self.name}"
+
+    def active_enrollment_count(self):
+        return self.enrollments.filter(status="active").count()
+
+    def available_seats(self):
+        return max(0, self.room.capacity - self.active_enrollment_count())
+
+    def clean(self):
+        if self.room_id and self.pk:
+            current_active = self.enrollments.filter(status="active").count()
+            if current_active > self.room.capacity:
+                raise ValidationError(
+                    f"Phòng {self.room.name} chỉ có sức chứa {self.room.capacity} HV, "
+                    f"hiện lớp đã có {current_active} HV đang học."
+                )
+
+
+class Enrollment(models.Model):
+    STATUS_CHOICES = [
+        ("active", "Đang học"),
+        ("reserved", "Bảo lưu"),
+        ("transferred", "Đã chuyển lớp"),
+        ("dropped", "Nghỉ học"),
+    ]
+
+    course_class = models.ForeignKey(
+        CourseClass,
+        on_delete=models.CASCADE,
+        related_name="enrollments",
+        verbose_name="Lớp học",
+    )
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.CASCADE,
+        related_name="enrollments",
+        verbose_name="Học viên",
+    )
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default="active",
+        verbose_name="Trạng thái ghi danh",
+    )
+    note = models.TextField(blank=True, verbose_name="Ghi chú (chuyển lớp / bảo lưu)")
+    enrolled_at = models.DateTimeField(default=timezone.now, verbose_name="Ngày ghi danh")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Ghi danh học viên"
+        verbose_name_plural = "Danh sách ghi danh"
+        ordering = ["-enrolled_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["course_class", "student"],
+                name="unique_student_per_course_class",
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.student} -> {self.course_class} ({self.get_status_display()})"
+
+    def clean(self):
+        if self.status == "active" and self.course_class_id:
+            qs = Enrollment.objects.filter(
+                course_class=self.course_class,
+                status="active",
+            )
+            if self.pk:
+                qs = qs.exclude(pk=self.pk)
+            if qs.count() >= self.course_class.room.capacity:
+                raise ValidationError(
+                    f"Lớp {self.course_class.code} đã đủ sĩ số tối đa "
+                    f"({self.course_class.room.capacity} HV theo sức chứa phòng {self.course_class.room.name})."
+                )
+
+    def save(self, *args, **kwargs):
+        self.full_clean()
+        super().save(*args, **kwargs)
