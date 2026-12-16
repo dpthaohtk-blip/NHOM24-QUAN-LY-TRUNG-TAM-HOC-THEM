@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Danh sách lớp học</title>
+</head>
+<body>
+  <h2>Danh sách lớp học</h2>
+  <a href="{% url 'catalog:class_create' %}">+ Thêm lớp học</a>
+
+  {% if messages %}
+    <ul>
+      {% for msg in messages %}
+        <li>{{ msg }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>Mã lớp</th>
+        <th>Tên lớp</th>
+        <th>Môn học</th>
+        <th>Phòng (Sĩ số / Sức chứa)</th>
+        <th>Giáo viên</th>
+        <th>Lịch học</th>
+        <th>Trạng thái</th>
+        <th>Thao tác</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for c in classes %}
+      <tr>
+        <td>{{ c.code }}</td>
+        <td><a href="{% url 'catalog:class_detail' c.pk %}">{{ c.name }}</a></td>
+        <td>{{ c.subject }}</td>
+        <td>{{ c.room.name }} ({{ c.active_enrollment_count }} / {{ c.room.capacity }})</td>
+        <td>{{ c.teacher|default:"Chưa phân công" }}</td>
+        <td>{{ c.schedule_text|default:"-" }}</td>
+        <td>{{ c.get_status_display }}</td>
+        <td>
+          <a href="{% url 'catalog:class_detail' c.pk %}">Ghi danh</a> |
+          <a href="{% url 'catalog:class_update' c.pk %}">Sửa</a>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="8">Chưa có lớp học nào.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

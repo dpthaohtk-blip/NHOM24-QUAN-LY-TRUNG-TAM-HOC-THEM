@@ -1,5 +1,5 @@
 from django import forms
-from .models import Room, StudentProfile, Subject
+from .models import CourseClass, Enrollment, Room, StudentProfile, Subject
 
 
 class SubjectForm(forms.ModelForm):
@@ -51,3 +51,174 @@ class StudentProfileForm(forms.ModelForm):
             "parent_phone": forms.TextInput(attrs={"class": "form-control"}),
             "parent_relation": forms.TextInput(attrs={"class": "form-control", "placeholder": "Bố / Mẹ / Người giám hộ"}),
         }
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+
+User = get_user_model()
+
+
+class CourseClassForm(forms.ModelForm):
+    class Meta:
+        model = CourseClass
+        fields = [
+            "code",
+            "name",
+            "subject",
+            "room",
+            "teacher",
+            "schedule_text",
+            "start_date",
+            "end_date",
+            "status",
+            "is_active",
+        ]
+        widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "end_date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "code": forms.TextInput(attrs={"class": "form-control"}),
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "subject": forms.Select(attrs={"class": "form-select"}),
+            "room": forms.Select(attrs={"class": "form-select"}),
+            "teacher": forms.Select(attrs={"class": "form-select"}),
+            "schedule_text": forms.TextInput(attrs={"class": "form-control"}),
+            "status": forms.Select(attrs={"class": "form-select"}),
+            "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        teacher_qs = User.objects.filter(userprofile__role="teacher")
+        if teacher_qs.exists():
+            self.fields["teacher"].queryset = teacher_qs
+
+
+class EnrollmentForm(forms.ModelForm):
+    class Meta:
+        model = Enrollment
+        fields = ["student", "status", "note"]
+        widgets = {
+            "student": forms.Select(attrs={"class": "form-select"}),
+            "status": forms.Select(attrs={"class": "form-select"}),
+            "note": forms.Textarea(attrs={"class": "form-control", "rows": 2}),
+        }
+
+    def __init__(self, *args, course_class=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.course_class = course_class
+
+    def clean(self):
+        cleaned_data = super().clean()
+        student = cleaned_data.get("student")
+        status = cleaned_data.get("status")
+
+        if self.course_class and student:
+            instance = Enrollment(
+                course_class=self.course_class,
+                student=student,
+                status=status or "active",
+                pk=self.instance.pk,
+            )
+            try:
+                instance.full_clean()
+            except ValidationError as e:
+                raise forms.ValidationError(e.messages)
+        return cleaned_data
+
+
+class TransferEnrollmentForm(forms.Form):
+    target_class = forms.ModelChoiceField(
+        queryset=CourseClass.objects.filter(is_active=True),
+        label="Chuyển sang lớp",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    note = forms.CharField(
+        label="Ghi chú chuyển lớp",
+        required=False,
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )
+from django.contrib.auth import get_user_model
+from django.core.exceptions import ValidationError
+
+User = get_user_model()
+
+
+class CourseClassForm(forms.ModelForm):
+    class Meta:
+        model = CourseClass
+        fields = [
+            "code",
+            "name",
+            "subject",
+            "room",
+            "teacher",
+            "schedule_text",
+            "start_date",
+            "end_date",
+            "status",
+            "is_active",
+        ]
+        widgets = {
+            "start_date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "end_date": forms.DateInput(attrs={"type": "date", "class": "form-control"}),
+            "code": forms.TextInput(attrs={"class": "form-control"}),
+            "name": forms.TextInput(attrs={"class": "form-control"}),
+            "subject": forms.Select(attrs={"class": "form-select"}),
+            "room": forms.Select(attrs={"class": "form-select"}),
+            "teacher": forms.Select(attrs={"class": "form-select"}),
+            "schedule_text": forms.TextInput(attrs={"class": "form-control"}),
+            "status": forms.Select(attrs={"class": "form-select"}),
+            "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        teacher_qs = User.objects.filter(userprofile__role="teacher")
+        if teacher_qs.exists():
+            self.fields["teacher"].queryset = teacher_qs
+
+
+class EnrollmentForm(forms.ModelForm):
+    class Meta:
+        model = Enrollment
+        fields = ["student", "status", "note"]
+        widgets = {
+            "student": forms.Select(attrs={"class": "form-select"}),
+            "status": forms.Select(attrs={"class": "form-select"}),
+            "note": forms.Textarea(attrs={"class": "form-control", "rows": 2}),
+        }
+
+    def __init__(self, *args, course_class=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.course_class = course_class
+        self.fields["student"].queryset = StudentProfile.objects.all()
+
+    def clean(self):
+        cleaned_data = super().clean()
+        student = cleaned_data.get("student")
+        status = cleaned_data.get("status")
+
+        if self.course_class and student:
+            instance = Enrollment(
+                course_class=self.course_class,
+                student=student,
+                status=status or "active",
+                pk=self.instance.pk,
+            )
+            try:
+                instance.full_clean()
+            except ValidationError as e:
+                raise forms.ValidationError(e.messages)
+        return cleaned_data
+
+
+class TransferEnrollmentForm(forms.Form):
+    target_class = forms.ModelChoiceField(
+        queryset=CourseClass.objects.filter(is_active=True),
+        label="Chuyển sang lớp",
+        widget=forms.Select(attrs={"class": "form-select"}),
+    )
+    note = forms.CharField(
+        label="Ghi chú chuyển lớp",
+        required=False,
+        widget=forms.TextInput(attrs={"class": "form-control"}),
+    )

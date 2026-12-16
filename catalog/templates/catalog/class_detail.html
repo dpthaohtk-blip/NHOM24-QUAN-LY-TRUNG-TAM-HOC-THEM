@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Chi tiết lớp {{ course_class.code }}</title>
+</head>
+<body>
+  <a href="{% url 'catalog:class_list' %}">← Danh sách lớp học</a>
+  <h2>Lớp: {{ course_class.code }} - {{ course_class.name }}</h2>
+  <p>
+    Môn: <b>{{ course_class.subject }}</b> |
+    Phòng: <b>{{ course_class.room.name }}</b> |
+    Sĩ số đang học: <b>{{ course_class.active_enrollment_count }} / {{ course_class.room.capacity }}</b> |
+    Còn trống: <b>{{ course_class.available_seats }}</b> chỗ
+  </p>
+
+  {% if messages %}
+    <ul>
+      {% for msg in messages %}
+        <li>{{ msg }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  <h3>Ghi danh học viên vào lớp</h3>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {{ form.as_p }}
+    <button type="submit">Ghi danh</button>
+  </form>
+
+  <h3>Danh sách học viên trong lớp</h3>
+  <table border="1" cellpadding="6" cellspacing="0">
+    <thead>
+      <tr>
+        <th>Học viên</th>
+        <th>Trạng thái</th>
+        <th>Ghi chú</th>
+        <th>Thao tác</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for e in enrollments %}
+      <tr>
+        <td>{{ e.student }}</td>
+        <td>{{ e.get_status_display }}</td>
+        <td>{{ e.note|default:"-" }}</td>
+        <td>
+          {% if e.status == "active" %}
+            <a href="{% url 'catalog:enrollment_transfer' e.pk %}">Chuyển lớp</a>
+            <form method="post" action="{% url 'catalog:enrollment_reserve' e.pk %}" style="display:inline;">
+              {% csrf_token %}
+              <button type="submit">Bảo lưu</button>
+            </form>
+          {% else %}
+            -
+          {% endif %}
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="4">Chưa có học viên ghi danh.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>
