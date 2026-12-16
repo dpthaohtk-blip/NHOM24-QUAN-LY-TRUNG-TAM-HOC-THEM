@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TCM-18 · Điểm danh, Nhập điểm & Cổng học viên</title>
+  <title>TCM-23 · Lịch buổi học & Điểm danh</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 24px; background: #f8fafc; color: #0f172a; }
     header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
-    nav { display: flex; gap: 8px; margin-bottom: 20px; }
+    nav { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
     nav button { padding: 8px 14px; border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; cursor: pointer; }
     nav button.active { background: #2563eb; color: #fff; border-color: #2563eb; }
     section { display: none; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
@@ -17,24 +17,45 @@
     th { background: #f1f5f9; }
     input, select { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 4px; }
     .btn-save { margin-top: 12px; padding: 9px 16px; background: #16a34a; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+    .btn-link { padding: 6px 10px; background: #2563eb; color: #fff; border: none; border-radius: 5px; cursor: pointer; }
+    .badge-done { color: #15803d; font-weight: bold; }
+    .badge-pending { color: #b45309; font-weight: bold; }
     .msg { margin-top: 10px; font-weight: bold; color: #15803d; }
   </style>
 </head>
 <body>
   <header>
-    <h1>Sổ Điểm danh, Nhập điểm & Cổng thông tin Học viên</h1>
+    <h1>Quản lý Lịch học, Điểm danh & Cổng Học viên</h1>
     <span id="backendStatus">Python + Flask</span>
   </header>
 
   <nav>
-    <button class="active" onclick="showSection('attendance-sec', this)">1. Sổ điểm danh</button>
+    <button class="active" onclick="showSection('schedule-sec', this)">0. Lịch buổi học</button>
+    <button onclick="showSection('attendance-sec', this)">1. Sổ điểm danh</button>
     <button onclick="showSection('scores-sec', this)">2. Nhập bảng điểm</button>
     <button onclick="showSection('portal-sec', this)">3. Cổng thông tin học viên</button>
   </nav>
 
-  <section id="attendance-sec" class="active">
+  <section id="schedule-sec" class="active">
+    <h2>Lịch các buổi học trong lớp</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Buổi</th>
+          <th>Ngày học</th>
+          <th>Khung giờ</th>
+          <th>Phòng</th>
+          <th>Trạng thái điểm danh</th>
+          <th>Thao tác</th>
+        </tr>
+      </thead>
+      <tbody id="scheduleTableBody"></tbody>
+    </table>
+  </section>
+
+  <section id="attendance-sec">
     <h2>Điểm danh nhanh theo buổi học</h2>
-    <label>Buổi học: <select id="attSessionSelect" onchange="renderAttendanceRows()"></select></label>
+    <label>Buổi học: <select id="attSessionSelect" onchange="openSessionAttendance(Number(this.value))"></select></label>
     <table>
       <thead>
         <tr><th>Học viên</th><th>Trạng thái</th><th>Ghi chú</th></tr>
@@ -78,23 +99,61 @@
 
   <script>
     let state = { classes: [], sessions: [], students: [], attendances: [], scores: [] };
+    let activeSessionRecords = [];
 
     function showSection(id, btn) {
       document.querySelectorAll("section").forEach((s) => s.classList.remove("active"));
       document.querySelectorAll("nav button").forEach((b) => b.classList.remove("active"));
       document.getElementById(id).classList.add("active");
-      if (btn) btn.classList.add("active");
+      if (btn) {
+        btn.classList.add("active");
+      } else {
+        const navMap = {
+          "schedule-sec": 0,
+          "attendance-sec": 1,
+          "scores-sec": 2,
+          "portal-sec": 3,
+        };
+        const navButtons = document.querySelectorAll("nav button");
+        if (navMap[id] !== undefined && navButtons[navMap[id]]) {
+          navButtons[navMap[id]].classList.add("active");
+        }
+      }
       if (id === "portal-sec") renderPortal();
     }
 
     async function loadOverview() {
       const res = await fetch("/api/overview");
       state = await res.json();
+      renderScheduleTable();
       renderSessionSelect();
-      renderAttendanceRows();
+      const currentSessionId = Number(document.getElementById("attSessionSelect").value) || (state.sessions[0] && state.sessions[0].id);
+      if (currentSessionId) {
+        await openSessionAttendance(currentSessionId, false);
+      }
       renderScoreRows();
       renderStudentSelect();
       renderPortal();
+    }
+
+    function renderScheduleTable() {
+      const tbody = document.getElementById("scheduleTableBody");
+      tbody.innerHTML = state.sessions.map((s) => {
+        const done = Boolean(s.is_completed) || Number(s.attendance_count || 0) > 0;
+        const badge = done
+          ? `<span class="badge-done">Đã điểm danh (${s.attendance_count || 0})</span>`
+          : `<span class="badge-pending">Chưa điểm danh</span>`;
+        return `
+          <tr>
+            <td>Buổi #${s.id}</td>
+            <td>${s.session_date}</td>
+            <td>${s.time_slot}</td>
+            <td>${s.room}</td>
+            <td>${badge}</td>
+            <td><button class="btn-link" onclick="goToSessionAttendance(${s.id})">Điểm danh buổi này</button></td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function renderSessionSelect() {
@@ -106,25 +165,30 @@
       if (prev) sel.value = prev;
     }
 
-    function renderAttendanceRows() {
-      const sessionId = Number(document.getElementById("attSessionSelect").value);
+    async function goToSessionAttendance(sessionId) {
+      document.getElementById("attSessionSelect").value = String(sessionId);
+      document.getElementById("attMsg").textContent = "";
+      await openSessionAttendance(sessionId, false);
+      showSection("attendance-sec", null);
+    }
+
+    async function openSessionAttendance(sessionId, switchTab = false) {
+      const res = await fetch(`/api/sessions/${sessionId}/attendance`);
+      const data = await res.json();
+      activeSessionRecords = data.records || [];
       const tbody = document.getElementById("attTableBody");
-      tbody.innerHTML = state.students.map((st) => {
-        const found = state.attendances.find((a) => a.session_id === sessionId && a.student_id === st.id);
-        const status = found ? found.status : "present";
-        const note = found ? found.note : "";
-        return `
-          <tr data-student-id="${st.id}">
-            <td>${st.full_name}</td>
-            <td>
-              <label><input type="radio" name="st_${st.id}" value="present" ${status === "present" ? "checked" : ""} /> Có mặt</label>
-              <label style="margin-left:8px;"><input type="radio" name="st_${st.id}" value="absent" ${status === "absent" ? "checked" : ""} /> Vắng</label>
-              <label style="margin-left:8px;"><input type="radio" name="st_${st.id}" value="late" ${status === "late" ? "checked" : ""} /> Đi muộn</label>
-            </td>
-            <td><input type="text" class="note-input" value="${note}" placeholder="Ghi chú..." /></td>
-          </tr>
-        `;
-      }).join("");
+      tbody.innerHTML = activeSessionRecords.map((rec) => `
+        <tr data-student-id="${rec.student_id}">
+          <td>${rec.full_name}</td>
+          <td>
+            <label><input type="radio" name="st_${rec.student_id}" value="present" ${rec.status === "present" ? "checked" : ""} /> Có mặt</label>
+            <label style="margin-left:8px;"><input type="radio" name="st_${rec.student_id}" value="absent" ${rec.status === "absent" ? "checked" : ""} /> Vắng</label>
+            <label style="margin-left:8px;"><input type="radio" name="st_${rec.student_id}" value="late" ${rec.status === "late" ? "checked" : ""} /> Đi muộn</label>
+          </td>
+          <td><input type="text" class="note-input" value="${rec.note || ""}" placeholder="Ghi chú..." /></td>
+        </tr>
+      `).join("");
+      if (switchTab) showSection("attendance-sec", null);
     }
 
     async function submitAttendance() {
@@ -190,15 +254,18 @@
       const rate = myAtt.length ? Math.round((presentCnt / myAtt.length) * 100) : 0;
       document.getElementById("attRateValue").textContent = `${rate}% (${presentCnt}/${myAtt.length})`;
 
-      document.getElementById("portalScheduleBody").innerHTML = state.sessions.map((s) => `
-        <tr>
-          <td>Buổi #${s.id}</td>
-          <td>${s.session_date}</td>
-          <td>${s.time_slot}</td>
-          <td>${s.room}</td>
-          <td>${s.is_completed ? "Đã điểm danh" : "Chưa điểm danh"}</td>
-        </tr>
-      `).join("");
+      document.getElementById("portalScheduleBody").innerHTML = state.sessions.map((s) => {
+        const done = Boolean(s.is_completed) || Number(s.attendance_count || 0) > 0;
+        return `
+          <tr>
+            <td>Buổi #${s.id}</td>
+            <td>${s.session_date}</td>
+            <td>${s.time_slot}</td>
+            <td>${s.room}</td>
+            <td>${done ? "Đã điểm danh" : "Chưa điểm danh"}</td>
+          </tr>
+        `;
+      }).join("");
 
       const myScores = state.scores.filter((sc) => sc.student_id === studentId);
       document.getElementById("portalScoresBody").innerHTML = myScores.length
