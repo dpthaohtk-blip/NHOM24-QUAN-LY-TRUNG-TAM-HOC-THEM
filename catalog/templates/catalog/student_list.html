@@ -1,80 +1,439 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-  <meta charset="UTF-8">
-  <title>Danh sách Hồ sơ Học viên</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý hồ sơ học viên</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f0f5fb;
+            color: #21354d;
+        }
+
+        header {
+            background: #123b70;
+            color: white;
+            padding: 22px 35px;
+        }
+
+        header h2 {
+            margin: 0;
+            font-size: 22px;
+        }
+
+        nav {
+            background: white;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding: 12px 25px;
+            border-bottom: 1px solid #dbe5ef;
+        }
+
+        nav a {
+            color: #37516d;
+            text-decoration: none;
+            padding: 12px 18px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        nav a:hover,
+        nav a.active {
+            background: #e2eeff;
+            color: #1756a9;
+        }
+
+        .container {
+            max-width: 1500px;
+            margin: 30px auto;
+            padding: 0 25px;
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin-bottom: 24px;
+        }
+
+        h1 {
+            color: #123b70;
+            margin: 0 0 8px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin: 0;
+        }
+
+        .btn {
+            display: inline-block;
+            padding: 12px 17px;
+            border-radius: 8px;
+            border: none;
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .btn-primary {
+            background: #1765c1;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #124e96;
+        }
+
+        .btn-reset {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        .btn-edit {
+            background: #fff3db;
+            color: #946009;
+        }
+
+        .btn-delete {
+            background: #fee2e2;
+            color: #b91c1c;
+        }
+
+        .filter-box {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 24px;
+            box-shadow: 0 3px 12px #183c7010;
+        }
+
+        .filter-form {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr auto auto;
+            align-items: end;
+            gap: 14px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #334155;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            background: #f8fbff;
+            border: 1px solid #cbdcf0;
+            border-radius: 8px;
+            font-size: 14px;
+            color: #21354d;
+        }
+
+        input:focus, select:focus {
+            outline: 2px solid #9ec5f5;
+            border-color: #4e91dc;
+        }
+
+        .summary {
+            background: white;
+            border-left: 5px solid #1765c1;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .summary strong {
+            color: #1765c1;
+            font-size: 28px;
+        }
+
+        .table-box {
+            background: white;
+            border-radius: 12px;
+            overflow-x: auto;
+            box-shadow: 0 4px 18px #183c7010;
+        }
+
+        table {
+            width: 100%;
+            min-width: 1050px;
+            border-collapse: collapse;
+        }
+
+        th {
+            background: #18559a;
+            color: white;
+            padding: 17px 14px;
+            text-align: left;
+            font-size: 14px;
+        }
+
+        td {
+            padding: 17px 14px;
+            border-bottom: 1px solid #e8eef5;
+            font-size: 14px;
+        }
+
+        tbody tr:hover {
+            background: #f2f7ff;
+        }
+
+        .student-name {
+            color: #1756a9;
+            font-weight: bold;
+        }
+
+        .actions {
+            display: flex;
+            gap: 7px;
+        }
+
+        .empty {
+            color: #64748b;
+            text-align: center;
+            padding: 50px 20px;
+        }
+
+        .message {
+            background: #dcfce7;
+            color: #166534;
+            padding: 14px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        @media (max-width: 1000px) {
+            .filter-form {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 600px) {
+            .filter-form {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                padding: 0 15px;
+            }
+
+            h1 {
+                font-size: 25px;
+            }
+        }
+    </style>
 </head>
-<body class="container py-4">
-  <div class="d-flex justify-content-between align-items-center mb-3">
-    <h3>Quản lý Hồ sơ Học viên</h3>
-    <div>
-      <a href="{% url 'catalog:subject_list' %}" class="btn btn-outline-secondary btn-sm">Môn học</a>
-      <a href="{% url 'catalog:room_list' %}" class="btn btn-outline-secondary btn-sm">Phòng học</a>
-      <a href="{% url 'catalog:student_create' %}" class="btn btn-primary btn-sm">+ Thêm học viên</a>
-    </div>
-  </div>
 
-  <form method="get" class="row g-2 mb-3">
-    <div class="col-md-4">
-      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Tìm mã HV, tên HV, tên/SĐT phụ huynh...">
-    </div>
-    <div class="col-md-3">
-      <select name="school" class="form-select">
-        <option value="">-- Tất cả trường --</option>
-        {% for sc in schools %}
-          <option value="{{ sc }}" {% if sc == selected_school %}selected{% endif %}>{{ sc }}</option>
+<body>
+
+    <header>
+        <h2>HỆ THỐNG QUẢN LÝ TRUNG TÂM HỌC THÊM</h2>
+    </header>
+
+    <nav>
+        <a href="/">Trang chủ</a>
+
+        <a class="active" href="{% url 'catalog:student_list' %}">
+            Học viên
+        </a>
+
+        <a href="{% url 'catalog:subject_list' %}">
+            Môn học
+        </a>
+
+        <a href="{% url 'catalog:room_list' %}">
+            Phòng học
+        </a>
+
+        <a href="{% url 'catalog:class_list' %}">
+            Lớp học
+        </a>
+    </nav>
+
+    <main class="container">
+
+        <div class="page-header">
+            <div>
+                <h1>Quản lý hồ sơ học viên</h1>
+
+                <p class="subtitle">
+                    Tra cứu và cập nhật thông tin học viên
+                </p>
+            </div>
+
+            <a class="btn btn-primary"
+               href="{% url 'catalog:student_create' %}">
+                + Thêm học viên
+            </a>
+        </div>
+
+        <div class="summary">
+            <p>Số học viên trong danh sách</p>
+            <strong>{{ students|length }}</strong>
+        </div>
+
+        <div class="filter-box">
+
+            <form method="get" class="filter-form">
+
+                <div>
+                    <label for="q">Tìm kiếm</label>
+
+                    <input type="text"
+                           id="q"
+                           name="q"
+                           value="{{ q }}"
+                           placeholder="Mã, tên học viên, phụ huynh...">
+                </div>
+
+                <div>
+                    <label for="school">Trường học</label>
+
+                    <select id="school" name="school">
+                        <option value="">Tất cả trường</option>
+
+                        {% for sc in schools %}
+                            <option value="{{ sc }}"
+                                {% if sc == selected_school %}
+                                    selected
+                                {% endif %}>
+                                {{ sc }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label for="grade">Khối lớp</label>
+
+                    <select id="grade" name="grade">
+                        <option value="">Tất cả khối lớp</option>
+
+                        {% for val, label in grade_choices %}
+                            <option value="{{ val }}"
+                                {% if val == selected_grade %}
+                                    selected
+                                {% endif %}>
+                                {{ label }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <button type="submit"
+                        class="btn btn-primary">
+                    Tìm kiếm
+                </button>
+
+                <a class="btn btn-reset"
+                   href="{% url 'catalog:student_list' %}">
+                    Xóa bộ lọc
+                </a>
+
+            </form>
+
+        </div>
+
+        {% for msg in messages %}
+            <div class="message">{{ msg }}</div>
         {% endfor %}
-      </select>
-    </div>
-    <div class="col-md-3">
-      <select name="grade" class="form-select">
-        <option value="">-- Tất cả khối lớp --</option>
-        {% for val, label in grade_choices %}
-          <option value="{{ val }}" {% if val == selected_grade %}selected{% endif %}>{{ label }}</option>
-        {% endfor %}
-      </select>
-    </div>
-    <div class="col-md-2 d-flex gap-1">
-      <button type="submit" class="btn btn-dark w-100">Lọc</button>
-      <a href="{% url 'catalog:student_list' %}" class="btn btn-outline-secondary">Xóa</a>
-    </div>
-  </form>
 
-  {% for msg in messages %}<div class="alert alert-success">{{ msg }}</div>{% endfor %}
+        <div class="table-box">
 
-  <table class="table table-bordered table-hover">
-    <thead class="table-light">
-      <tr>
-        <th>Mã HV</th>
-        <th>Họ tên</th>
-        <th>Ngày sinh</th>
-        <th>Trường</th>
-        <th>Khối</th>
-        <th>Phụ huynh</th>
-        <th>SĐT Phụ huynh</th>
-        <th>Thao tác</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for st in students %}
-      <tr>
-        <td>{{ st.student_code }}</td>
-        <td>{{ st.full_name }}</td>
-        <td>{{ st.date_of_birth|date:"d/m/Y"|default:"-" }}</td>
-        <td>{{ st.school_name|default:"-" }}</td>
-        <td>{{ st.get_grade_level_display|default:"-" }}</td>
-        <td>{{ st.parent_name }} {% if st.parent_relation %}({{ st.parent_relation }}){% endif %}</td>
-        <td>{{ st.parent_phone }}</td>
-        <td>
-          <a href="{% url 'catalog:student_update' st.pk %}" class="btn btn-warning btn-sm">Sửa</a>
-          <a href="{% url 'catalog:student_delete' st.pk %}" class="btn btn-danger btn-sm">Xóa</a>
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="8" class="text-center">Không tìm thấy học viên phù hợp.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Mã HV</th>
+                        <th>Họ và tên</th>
+                        <th>Ngày sinh</th>
+                        <th>Trường học</th>
+                        <th>Khối lớp</th>
+                        <th>Phụ huynh</th>
+                        <th>SĐT phụ huynh</th>
+                        <th>Thao tác</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for st in students %}
+
+                    <tr>
+                        <td>{{ st.student_code }}</td>
+
+                        <td class="student-name">
+                            {{ st.full_name }}
+                        </td>
+
+                        <td>
+                            {{ st.date_of_birth|date:"d/m/Y"|default:"-" }}
+                        </td>
+
+                        <td>{{ st.school_name|default:"-" }}</td>
+
+                        <td>
+                            {{ st.get_grade_level_display|default:"-" }}
+                        </td>
+
+                        <td>
+                            {{ st.parent_name }}
+
+                            {% if st.parent_relation %}
+                                ({{ st.parent_relation }})
+                            {% endif %}
+                        </td>
+
+                        <td>{{ st.parent_phone }}</td>
+
+                        <td>
+                            <div class="actions">
+
+                                <a class="btn btn-edit"
+                                   href="{% url 'catalog:student_update' st.pk %}">
+                                    Sửa
+                                </a>
+
+                                <a class="btn btn-delete"
+                                   href="{% url 'catalog:student_delete' st.pk %}">
+                                    Xóa
+                                </a>
+
+                            </div>
+                        </td>
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="8" class="empty">
+                            Không tìm thấy học viên phù hợp.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+
+    </main>
+
 </body>
 </html>
