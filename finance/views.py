@@ -1,6 +1,6 @@
 from django.shortcuts import render
 from django.http import HttpResponse
-
+from user_accounts.decorators import role_required
 import uuid
 from datetime import date
 from decimal import Decimal
@@ -8,8 +8,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
 from django.db.models import Sum
 from .models import Invoice, Payment
-
-
+@role_required(allowed_roles=['admin', 'staff'])
 def invoice_list(request):
     status_filter = request.GET.get('status', '')
     month_filter = request.GET.get('month', '')
@@ -33,7 +32,7 @@ def invoice_list(request):
     }
     return render(request, 'finance/invoice_list.html', context)
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 def generate_monthly_invoices(request):
     """
     Sinh hóa đơn hàng loạt cho một kỳ thu (YYYY-MM).
@@ -79,7 +78,7 @@ def generate_monthly_invoices(request):
         messages.success(request, f"Đã sinh tự động {created_count} hóa đơn cho kỳ {billing_month}.")
     return redirect('finance:invoice_list')
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 def record_payment(request, invoice_id):
     invoice = get_object_or_404(Invoice, id=invoice_id)
     if request.method == 'POST':
@@ -105,7 +104,7 @@ from decimal import Decimal
 from django.db import transaction
 from .models import TeacherPayroll
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 @transaction.atomic
 def generate_monthly_payrolls(billing_month, teacher_records):
     """
@@ -153,7 +152,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from .models import TeacherPayroll
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 def payroll_list(request):
     selected_month = request.GET.get("month", "").strip()
     selected_status = request.GET.get("status", "").strip()
@@ -180,7 +179,7 @@ def payroll_list(request):
     }
     return render(request, "finance/payroll_list.html", context)
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 @require_POST
 def generate_payroll_view(request):
     billing_month = request.POST.get("billing_month", "").strip()
@@ -231,6 +230,7 @@ def generate_payroll_view(request):
     return redirect(f"/finance/payrolls/?month={billing_month}")
 
 
+@role_required(allowed_roles=['admin', 'staff'])
 @require_POST
 def update_payroll_status(request, payroll_id):
     payroll = get_object_or_404(TeacherPayroll, pk=payroll_id)
@@ -255,6 +255,7 @@ from django.utils import timezone
 from .models import Invoice, Payment, TeacherPayroll
 
 
+@role_required(allowed_roles=['admin', 'staff'])
 def finance_dashboard(request):
     selected_month = request.GET.get("month", "").strip()
 

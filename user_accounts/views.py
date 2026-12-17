@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from django.contrib import messages
 from .models import UserProfile
 from .decorators import role_required
-
+from django.contrib.auth.decorators import login_required
 @role_required(allowed_roles=['admin'])
 def user_list_admin(request):
     # Lấy danh sách tất cả tài khoản kèm thông tin phân quyền
@@ -22,3 +22,16 @@ def user_list_admin(request):
         return redirect('user_accounts:user_list_admin')
 
     return render(request, 'user_accounts/user_list_admin.html', {'users': users})
+
+@login_required
+def home(request):
+    profile = getattr(request.user, 'userprofile', None)
+
+    if request.user.is_superuser:
+        role = 'admin'
+    else:
+        role = profile.role if profile else None
+
+    return render(request, 'user_accounts/home.html', {
+        'role': role
+    })
