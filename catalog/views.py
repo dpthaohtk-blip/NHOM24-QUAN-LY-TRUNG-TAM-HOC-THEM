@@ -1,5 +1,5 @@
 from django.contrib import messages
-from django.contrib.auth.decorators import login_required
+from user_accounts.decorators import role_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -8,13 +8,13 @@ from .models import Room, StudentProfile, Subject
 
 
 # ==================== MÔN HỌC (SUBJECT) ====================
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def subject_list(request):
     subjects = Subject.objects.all()
     return render(request, "catalog/subject_list.html", {"subjects": subjects})
 
 
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def subject_create(request):
     form = SubjectForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -28,7 +28,7 @@ def subject_create(request):
     )
 
 
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def subject_update(request, pk):
     subject = get_object_or_404(Subject, pk=pk)
     form = SubjectForm(request.POST or None, instance=subject)
@@ -43,7 +43,7 @@ def subject_update(request, pk):
     )
 
 
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def subject_delete(request, pk):
     subject = get_object_or_404(Subject, pk=pk)
     if request.method == "POST":
@@ -58,13 +58,13 @@ def subject_delete(request, pk):
 
 
 # ==================== PHÒNG HỌC (ROOM) ====================
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def room_list(request):
     rooms = Room.objects.all()
     return render(request, "catalog/room_list.html", {"rooms": rooms})
 
 
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def room_create(request):
     form = RoomForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -78,7 +78,7 @@ def room_create(request):
     )
 
 
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def room_update(request, pk):
     room = get_object_or_404(Room, pk=pk)
     form = RoomForm(request.POST or None, instance=room)
@@ -93,7 +93,7 @@ def room_update(request, pk):
     )
 
 
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def room_delete(request, pk):
     room = get_object_or_404(Room, pk=pk)
     if request.method == "POST":
@@ -108,7 +108,7 @@ def room_delete(request, pk):
 
 
 # ==================== HỒ SƠ HỌC VIÊN (STUDENT PROFILE) ====================
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def student_list(request):
     students = StudentProfile.objects.all()
 
@@ -145,7 +145,7 @@ def student_list(request):
     return render(request, "catalog/student_list.html", context)
 
 
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def student_create(request):
     form = StudentProfileForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
@@ -159,7 +159,7 @@ def student_create(request):
     )
 
 
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def student_update(request, pk):
     student = get_object_or_404(StudentProfile, pk=pk)
     form = StudentProfileForm(request.POST or None, instance=student)
@@ -174,7 +174,7 @@ def student_update(request, pk):
     )
 
 
-@login_required
+@role_required(allowed_roles=['admin', 'staff'])
 def student_delete(request, pk):
     student = get_object_or_404(StudentProfile, pk=pk)
     if request.method == "POST":
@@ -193,12 +193,12 @@ from django.shortcuts import get_object_or_404, redirect, render
 from .forms import CourseClassForm, EnrollmentForm, TransferEnrollmentForm
 from .models import CourseClass, Enrollment
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 def class_list_view(request):
     classes = CourseClass.objects.select_related("subject", "room", "teacher").prefetch_related("enrollments")
     return render(request, "catalog/class_list.html", {"classes": classes})
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 def class_create_view(request):
     if request.method == "POST":
         form = CourseClassForm(request.POST)
@@ -210,7 +210,7 @@ def class_create_view(request):
         form = CourseClassForm()
     return render(request, "catalog/class_form.html", {"form": form, "title": "Thêm lớp học"})
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 def class_update_view(request, pk):
     course_class = get_object_or_404(CourseClass, pk=pk)
     if request.method == "POST":
@@ -231,7 +231,7 @@ def class_update_view(request, pk):
         {"form": form, "title": f"Sửa lớp {course_class.code}"},
     )
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 def class_detail_view(request, pk):
     course_class = get_object_or_404(
         CourseClass.objects.select_related("subject", "room", "teacher"),
@@ -263,7 +263,7 @@ def class_detail_view(request, pk):
         },
     )
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 def enrollment_reserve_view(request, pk):
     enrollment = get_object_or_404(Enrollment, pk=pk)
     if request.method == "POST":
@@ -273,7 +273,7 @@ def enrollment_reserve_view(request, pk):
         messages.success(request, f"Đã chuyển trạng thái học viên {enrollment.student} sang Bảo lưu.")
     return redirect("catalog:class_detail", pk=enrollment.course_class.pk)
 
-
+@role_required(allowed_roles=['admin', 'staff'])
 def enrollment_transfer_view(request, pk):
     enrollment = get_object_or_404(Enrollment, pk=pk)
     source_class_id = enrollment.course_class.pk

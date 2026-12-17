@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý trung tâm học thêm</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f0f5fb;
+            color: #21354d;
+        }
+
+        .layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 255px;
+            background: #123b70;
+            color: white;
+            padding: 28px 18px;
+            flex-shrink: 0;
+        }
+
+        .logo {
+            font-size: 21px;
+            font-weight: bold;
+            margin-bottom: 35px;
+            line-height: 1.5;
+        }
+
+        .sidebar a {
+            display: block;
+            color: #e4efff;
+            text-decoration: none;
+            padding: 14px 15px;
+            margin-bottom: 5px;
+            border-radius: 8px;
+        }
+
+        .sidebar a:hover,
+        .sidebar a.active {
+            background: #2563a9;
+            color: white;
+        }
+
+        .main {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .topbar {
+            background: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #dbe5f0;
+            gap: 15px;
+        }
+
+        .logout {
+            background: #eaf1fb;
+            color: #1756a9;
+            border: none;
+            border-radius: 8px;
+            padding: 11px 18px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .welcome {
+            background: linear-gradient(110deg, #123b70, #2478d1);
+            color: white;
+            border-radius: 16px;
+            padding: 32px;
+            margin-bottom: 28px;
+        }
+
+        .welcome h1 {
+            margin: 0 0 12px;
+            font-size: 29px;
+        }
+
+        .welcome p {
+            margin-bottom: 0;
+            color: #dcecff;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            display: block;
+            background: white;
+            padding: 24px;
+            border: 1px solid #e1e9f2;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px #123b700a;
+            text-decoration: none;
+            color: #21354d;
+            transition: 0.2s;
+        }
+
+        .card:hover {
+            border-color: #2775ce;
+            transform: translateY(-3px);
+        }
+
+        .card h3 {
+            color: #1756a9;
+            margin-top: 0;
+        }
+
+        .card p {
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        @media (max-width: 1050px) {
+            .grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
+        @media (max-width: 700px) {
+            .layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+            }
+
+            .grid {
+                grid-template-columns: 1fr;
+            }
+
+            .content {
+                padding: 18px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <div class="logo">
+            NHÓM 24<br>
+            TRUNG TÂM HỌC THÊM
+        </div>
+
+        <a href="/" class="active">Trang chủ</a>
+
+        {% if role == 'admin' or role == 'staff' %}
+
+            <a href="{% url 'catalog:student_list' %}">
+                Quản lý học viên
+            </a>
+
+            <a href="{% url 'catalog:class_list' %}">
+                Quản lý lớp học
+            </a>
+
+            <a href="{% url 'catalog:subject_list' %}">
+                Quản lý môn học
+            </a>
+
+            <a href="{% url 'catalog:room_list' %}">
+                Quản lý phòng học
+            </a>
+
+            <a href="{% url 'finance:invoice_list' %}">
+                Quản lý học phí
+            </a>
+
+            <a href="{% url 'finance:payroll_list' %}">
+                Bảng lương giáo viên
+            </a>
+
+            <a href="{% url 'finance:dashboard' %}">
+                Thống kê tài chính
+            </a>
+
+        {% endif %}
+
+        {% if role == 'admin' %}
+
+            <a href="{% url 'user_accounts:user_list_admin' %}">
+                Quản lý tài khoản
+            </a>
+
+        {% endif %}
+
+    </aside>
+
+    <main class="main">
+
+        <div class="topbar">
+
+            <strong>Trang tổng quan</strong>
+
+            <form method="post"
+                  action="{% url 'user_accounts:logout' %}">
+                {% csrf_token %}
+                <button class="logout" type="submit">
+                    Đăng xuất
+                </button>
+            </form>
+
+        </div>
+
+        <div class="content">
+
+            <section class="welcome">
+
+                <h1>Xin chào, {{ request.user.username }}!</h1>
+
+                <p>
+                    Vai trò:
+
+                    {% if role == 'admin' %}
+                        Quản trị viên
+                    {% elif role == 'staff' %}
+                        Nhân viên
+                    {% elif role == 'teacher' %}
+                        Giáo viên
+                    {% elif role == 'student' %}
+                        Học viên
+                    {% else %}
+                        Chưa được phân quyền
+                    {% endif %}
+                </p>
+
+            </section>
+
+            {% if role == 'admin' or role == 'staff' %}
+
+            <h2>Chức năng quản lý</h2>
+
+            <div class="grid">
+
+                <a class="card"
+                   href="{% url 'catalog:student_list' %}">
+                    <h3>Quản lý học viên</h3>
+                    <p>Tra cứu và cập nhật hồ sơ học viên.</p>
+                </a>
+
+                <a class="card"
+                   href="{% url 'catalog:class_list' %}">
+                    <h3>Quản lý lớp học</h3>
+                    <p>Tạo lớp, ghi danh và chuyển lớp.</p>
+                </a>
+
+                <a class="card"
+                   href="{% url 'catalog:subject_list' %}">
+                    <h3>Quản lý môn học</h3>
+                    <p>Quản lý danh mục các môn giảng dạy.</p>
+                </a>
+
+                <a class="card"
+                   href="{% url 'catalog:room_list' %}">
+                    <h3>Quản lý phòng học</h3>
+                    <p>Quản lý phòng học và sức chứa.</p>
+                </a>
+
+                <a class="card"
+                   href="{% url 'finance:invoice_list' %}">
+                    <h3>Quản lý học phí</h3>
+                    <p>Theo dõi hóa đơn và thanh toán.</p>
+                </a>
+
+                <a class="card"
+                   href="{% url 'finance:payroll_list' %}">
+                    <h3>Lương giáo viên</h3>
+                    <p>Quản lý bảng lương giảng dạy.</p>
+                </a>
+
+                <a class="card"
+                   href="{% url 'finance:dashboard' %}">
+                    <h3>Thống kê tài chính</h3>
+                    <p>Theo dõi tình hình thu và chi.</p>
+                </a>
+
+                {% if role == 'admin' %}
+
+                    <a class="card"
+                       href="{% url 'user_accounts:user_list_admin' %}">
+                        <h3>Quản lý tài khoản</h3>
+                        <p>Quản lý người dùng và vai trò.</p>
+                    </a>
+
+                {% endif %}
+
+            </div>
+
+            {% elif role == 'teacher' or role == 'student' %}
+
+                <p>Cổng thông tin cá nhân đang được tích hợp.</p>
+
+            {% endif %}
+
+        </div>
+
+    </main>
+
+</div>
+
+</body>
+</html>
