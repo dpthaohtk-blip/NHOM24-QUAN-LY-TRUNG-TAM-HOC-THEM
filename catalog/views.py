@@ -1,6 +1,6 @@
 from django.contrib import messages
 from user_accounts.decorators import role_required
-from django.db.models import Q
+from django.db.models import ProtectedError, Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import RoomForm, StudentProfileForm, SubjectForm
@@ -47,8 +47,12 @@ def subject_update(request, pk):
 def subject_delete(request, pk):
     subject = get_object_or_404(Subject, pk=pk)
     if request.method == "POST":
-        subject.delete()
-        messages.success(request, "Đã xóa môn học!")
+        try:
+            subject.delete()
+        except ProtectedError:
+            messages.error(request, "Không thể xóa môn học đang được sử dụng trong lớp học.")
+        else:
+            messages.success(request, "Đã xóa môn học!")
         return redirect("catalog:subject_list")
     return render(
         request,
@@ -97,8 +101,12 @@ def room_update(request, pk):
 def room_delete(request, pk):
     room = get_object_or_404(Room, pk=pk)
     if request.method == "POST":
-        room.delete()
-        messages.success(request, "Đã xóa phòng học!")
+        try:
+            room.delete()
+        except ProtectedError:
+            messages.error(request, "Không thể xóa phòng học đang được sử dụng trong lớp học.")
+        else:
+            messages.success(request, "Đã xóa phòng học!")
         return redirect("catalog:room_list")
     return render(
         request,
@@ -124,12 +132,13 @@ def student_list(request):
             | Q(parent_phone__icontains=q)
         )
     if school:
-        students = students.filter(school_name__icontains=school)
+        students = students.filter(school_name=school)
     if grade:
         students = students.filter(grade_level=grade)
 
     schools = (
         StudentProfile.objects.exclude(school_name="")
+        .order_by("school_name")
         .values_list("school_name", flat=True)
         .distinct()
     )

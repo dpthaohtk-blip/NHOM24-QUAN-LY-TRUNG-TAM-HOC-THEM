@@ -14,7 +14,7 @@
       <a href="{% url 'catalog:room_create' %}" class="btn btn-primary btn-sm">+ Thêm phòng học</a>
     </div>
   </div>
-  {% for msg in messages %}<div class="alert alert-success">{{ msg }}</div>{% endfor %}
+  {% for msg in messages %}<div class="alert {% if msg.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}" role="alert">{{ msg }}</div>{% endfor %}
   <table class="table table-bordered table-hover">
     <thead class="table-light">
       <tr><th>Tên phòng</th><th>Sức chứa tối đa</th><th>Ghi chú thiết bị</th><th>Trạng thái</th><th>Thao tác</th></tr>
