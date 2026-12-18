@@ -216,17 +216,23 @@
 
     <main class="main">
 
-        <div class="topbar">
+                <div class="topbar">
 
             <strong>Trang tổng quan</strong>
 
-            <form method="post"
-                  action="{% url 'user_accounts:logout' %}">
-                {% csrf_token %}
-                <button class="logout" type="submit">
-                    Đăng xuất
-                </button>
-            </form>
+            <div style="display: flex; gap: 10px; align-items: center;">
+                <a href="{% url 'user_accounts:password_change' %}" class="logout" style="text-decoration: none;">
+                    Đổi mật khẩu
+                </a>
+
+                <form method="post"
+                      action="{% url 'user_accounts:logout' %}">
+                    {% csrf_token %}
+                    <button class="logout" type="submit">
+                        Đăng xuất
+                    </button>
+                </form>
+            </div>
 
         </div>
 

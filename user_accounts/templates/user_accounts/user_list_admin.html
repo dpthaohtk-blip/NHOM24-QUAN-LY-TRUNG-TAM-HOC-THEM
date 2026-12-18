@@ -4,40 +4,74 @@
     <meta charset="UTF-8">
     <title>Quản lý tài khoản (Admin)</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #f4f7f6; padding: 30px; }
-        .container { max-width: 900px; margin: auto; background: white; padding: 24px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
-        table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
-        th { background: #007bff; color: white; }
+        body { font-family: Arial, sans-serif; background: #f0f5fb; padding: 30px; color: #21354d; }
+        .container { max-width: 960px; margin: auto; background: white; padding: 24px; border-radius: 10px; box-shadow: 0 2px 10px rgba(18,59,112,0.08); }
+        .toolbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 12px; }
+        .nav-actions { display: flex; align-items: center; gap: 10px; }
+        .nav-actions a { color: #1756a9; text-decoration: none; font-weight: bold; }
+        .alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; background: #e6f4ea; color: #137333; }
+        .alert-error, .alert-warning { background: #fce8e6; color: #c5221f; }
+        table { width: 100%; border-collapse: collapse; margin-top: 12px; }
+        th, td { border: 1px solid #dbe5f0; padding: 10px; text-align: left; }
+        th { background: #123b70; color: white; }
+        .role-form { display: flex; gap: 8px; align-items: center; }
+        select { padding: 6px 8px; border-radius: 5px; border: 1px solid #cbd5e1; }
+        button { padding: 6px 12px; background: #1756a9; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #123b70; }
     </style>
 </head>
 <body>
     <div class="container">
-        <h2>Danh Sách Tài Khoản Hệ Thống</h2>
-        <p>
-            <a href="/password_change/">Đổi mật khẩu</a> |
-            <form action="/logout/" method="post" style="display:inline;">
-                {% csrf_token %}
-                <button type="submit">Đăng xuất</button>
-            </form>
-        </p>
+        <div class="toolbar">
+            <h2 style="margin: 0;">Danh Sách Tài Khoản Hệ Thống</h2>
+            <div class="nav-actions">
+                <a href="{% url 'user_accounts:home' %}">Trang chủ</a> |
+                <a href="{% url 'user_accounts:password_change' %}">Đổi mật khẩu</a> |
+                <form action="{% url 'user_accounts:logout' %}" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+
+        {% if messages %}
+            {% for msg in messages %}
+                <div class="alert alert-{{ msg.tags }}">{{ msg }}</div>
+            {% endfor %}
+        {% endif %}
+
         <table>
             <thead>
                 <tr>
                     <th>Username</th>
-                    <th>Vai trò (Role)</th>
+                    <th>Vai trò hiện tại</th>
                     <th>Trạng thái</th>
+                    <th>Đổi vai trò</th>
                 </tr>
             </thead>
             <tbody>
                 {% for item in users %}
                 <tr>
                     <td>{{ item.username }}</td>
-                    <td>{{ item.userprofile.get_role_display|default:item.userprofile.role }}</td>
+                    <td>{{ item.userprofile.get_role_display|default:"Chưa có hồ sơ" }}</td>
                     <td>{% if item.is_active %}Hoạt động{% else %}Đã khóa{% endif %}</td>
+                    <td>
+                        <form method="post" class="role-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="user_id" value="{{ item.id }}">
+                            <select name="role">
+                                {% for code, label in role_choices %}
+                                    <option value="{{ code }}" {% if item.userprofile.role == code %}selected{% endif %}>
+                                        {{ label }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            <button type="submit">Cập nhật</button>
+                        </form>
+                    </td>
                 </tr>
                 {% empty %}
-                <tr><td colspan="3">Chưa có dữ liệu tài khoản.</td></tr>
+                <tr><td colspan="4">Chưa có dữ liệu tài khoản.</td></tr>
                 {% endfor %}
             </tbody>
         </table>
