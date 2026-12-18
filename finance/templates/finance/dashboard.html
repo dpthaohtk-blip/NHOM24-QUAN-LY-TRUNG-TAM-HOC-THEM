@@ -63,6 +63,33 @@
         </div>
     </div>
 
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <div class="card border-info h-100">
+                <div class="card-body">
+                    <div class="text-muted small">
+                        Học viên mới {% if selected_month %}(kỳ {{ selected_month }}){% else %}(tháng hiện tại){% endif %}
+                    </div>
+                    <div class="fs-5 fw-bold text-info">{{ new_students_count }} học viên</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card border-secondary h-100">
+                <div class="card-body">
+                    <div class="text-muted small">Tỷ lệ đi học chuyên cần</div>
+                    <div class="fs-5 fw-bold text-secondary">
+                        {% if attendance_rate is not None %}
+                            {{ attendance_rate }}%
+                        {% else %}
+                            Chưa có dữ liệu điểm danh
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="card">
         <div class="card-header fw-semibold">Biểu đồ Thu học phí & Lương giáo viên theo tháng</div>
         <div class="card-body">
@@ -71,14 +98,17 @@
     </div>
 </div>
 
-{{ chart_labels_json|json_script:"chart-labels-data" }}
-{{ chart_revenue_json|json_script:"chart-revenue-data" }}
-{{ chart_payroll_json|json_script:"chart-payroll-data" }}
+{{ chart_labels|json_script:"chart-labels-data" }}
+{{ chart_revenue|json_script:"chart-revenue-data" }}
+{{ chart_payroll|json_script:"chart-payroll-data" }}
 
 <script>
     const labels = JSON.parse(document.getElementById("chart-labels-data").textContent);
     const revenueData = JSON.parse(document.getElementById("chart-revenue-data").textContent);
     const payrollData = JSON.parse(document.getElementById("chart-payroll-data").textContent);
+    // Khai báo ctx trỏ tới thẻ canvas trước khi vẽ biểu đồ Chart.js
+    const ctx = document.getElementById("financeChart");
+
     new Chart(ctx, {
         type: "bar",
         data: {
