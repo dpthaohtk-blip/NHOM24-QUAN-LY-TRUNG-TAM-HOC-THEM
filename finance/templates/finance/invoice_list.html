@@ -56,15 +56,19 @@
         <div class="card-body">
             <form method="post" action="{% url 'finance:generate_invoices' %}" class="row g-3">
                 {% csrf_token %}
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label">Kỳ thu (Tháng)</label>
                     <input type="month" name="billing_month" class="form-control" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-md-3">
                     <label class="form-label">Hạn thanh toán</label>
                     <input type="date" name="due_date" class="form-control" required>
                 </div>
-                <div class="col-md-4 d-flex align-items-end">
+                <div class="col-md-3">
+                    <label class="form-label">Học phí mặc định (đ)</label>
+                    <input type="number" name="default_tuition_fee" value="800000" min="1000" step="10000" class="form-control" required>
+                </div>
+                <div class="col-md-3 d-flex align-items-end">
                     <button type="submit" class="btn btn-primary w-100">Sinh hóa đơn tự động</button>
                 </div>
             </form>
