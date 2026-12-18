@@ -24,7 +24,7 @@
 
     <!-- Thẻ tổng hợp nhanh -->
     <div class="row g-3 mb-4">
-        <div class="col-md-6">
+        <div class="col-md-4">
             <div class="card border-primary">
                 <div class="card-body">
                     <div class="text-muted small">Tổng học phí phải thu (theo bộ lọc)</div>
@@ -32,11 +32,19 @@
                 </div>
             </div>
         </div>
-        <div class="col-md-6">
+        <div class="col-md-4">
             <div class="card border-success">
                 <div class="card-body">
                     <div class="text-muted small">Tổng tiền đã thu (theo bộ lọc)</div>
                     <h4 class="text-success mb-0">{{ summary.total_collected|default:0 }} đ</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card border-danger">
+                <div class="card-body">
+                    <div class="text-muted small">Tổng tiền còn nợ (theo bộ lọc)</div>
+                    <h4 class="text-danger mb-0">{{ summary.total_remaining }} đ</h4>
                 </div>
             </div>
         </div>
@@ -64,12 +72,23 @@
     </div>
 
     <!-- Bộ lọc danh sách -->
-    <form method="get" class="row g-2 mb-3">
+    <form method="get" class="row g-2 mb-3 align-items-end">
         <div class="col-md-3">
-            <input type="month" name="month" value="{{ month_filter }}" class="form-control">
+            <label class="form-label" for="class-filter">Lớp học</label>
+            <select id="class-filter" name="class_name" class="form-select">
+                <option value="">Tất cả lớp học</option>
+                {% for name in class_names %}
+                    <option value="{{ name }}" {% if name == class_filter %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label" for="month-filter">Kỳ thu</label>
+            <input id="month-filter" type="month" name="month" value="{{ month_filter }}" class="form-control">
         </div>
         <div class="col-md-3">
-            <select name="status" class="form-select">
+            <label class="form-label" for="status-filter">Trạng thái</label>
+            <select id="status-filter" name="status" class="form-select">
                 <option value="">-- Tất cả trạng thái --</option>
                 <option value="UNPAID" {% if status_filter == 'UNPAID' %}selected{% endif %}>Chưa thanh toán</option>
                 <option value="PARTIAL" {% if status_filter == 'PARTIAL' %}selected{% endif %}>Thanh toán một phần</option>
@@ -143,7 +162,13 @@
                     </tr>
                 {% empty %}
                     <tr>
-                        <td colspan="10" class="text-center py-4 text-muted">Chưa có hóa đơn nào. Hãy chọn kỳ thu ở trên để sinh hóa đơn tự động.</td>
+                        <td colspan="10" class="text-center py-4 text-muted">
+                            {% if class_filter or month_filter or status_filter %}
+                                Không có hóa đơn phù hợp với bộ lọc đã chọn.
+                            {% else %}
+                                Chưa có hóa đơn nào. Hãy chọn kỳ thu ở trên để sinh hóa đơn tự động.
+                            {% endif %}
+                        </td>
                     </tr>
                 {% endfor %}
                 </tbody>

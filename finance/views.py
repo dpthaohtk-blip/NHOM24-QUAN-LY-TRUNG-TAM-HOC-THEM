@@ -6,26 +6,44 @@ from datetime import date
 from decimal import Decimal
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib import messages
-from django.db.models import Sum
+from django.db.models import F, Sum
+from django.db.models.functions import Greatest
+from catalog.models import CourseClass
 from .models import Invoice, Payment
+
+
 @role_required(allowed_roles=['admin', 'staff'])
 def invoice_list(request):
     status_filter = request.GET.get('status', '')
     month_filter = request.GET.get('month', '')
 
-    invoices = Invoice.objects.prefetch_related('payments').all()
+    class_filter = request.GET.get('class_name', '')
+    # Hóa đơn lưu tên lớp tại thời điểm lập, kể cả khi lớp đã đổi tên.
+    class_names = CourseClass.objects.order_by().values_list('name', flat=True).union(
+        Invoice.objects.order_by().values_list('class_name', flat=True)
+    ).order_by('name')
+
+    invoices = Invoice.objects.all()
+    if class_filter:
+        invoices = invoices.filter(class_name=class_filter)
     if status_filter:
         invoices = invoices.filter(status=status_filter)
     if month_filter:
         invoices = invoices.filter(billing_month=month_filter)
 
     summary = invoices.aggregate(
-        total_expected=Sum('total_amount'),
-        total_collected=Sum('paid_amount')
+        total_expected=Sum('total_amount', default=0),
+        total_collected=Sum('paid_amount', default=0),
+        # Không bù tiền đóng dư của học viên này vào công nợ của học viên khác.
+        total_remaining=Sum(
+            Greatest(F('total_amount') - F('paid_amount'), Decimal('0')), default=0
+        ),
     )
 
     context = {
         'invoices': invoices,
+        'class_names': class_names,
+        'class_filter': class_filter,
         'status_filter': status_filter,
         'month_filter': month_filter,
         'summary': summary,
