@@ -14,7 +14,7 @@
       <a href="{% url 'catalog:subject_create' %}" class="btn btn-primary btn-sm">+ Thêm môn học</a>
     </div>
   </div>
-  {% for msg in messages %}<div class="alert alert-success">{{ msg }}</div>{% endfor %}
+  {% for msg in messages %}<div class="alert {% if msg.tags == 'error' %}alert-danger{% else %}alert-success{% endif %}" role="alert">{{ msg }}</div>{% endfor %}
   <table class="table table-bordered table-hover">
     <thead class="table-light">
       <tr><th>Mã môn</th><th>Tên môn</th><th>Mô tả</th><th>Trạng thái</th><th>Thao tác</th></tr>
