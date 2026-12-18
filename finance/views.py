@@ -1,4 +1,3 @@
-import json 
 import uuid
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -362,18 +361,53 @@ def update_payroll_status(request, payroll_id):
     return redirect(request.META.get("HTTP_REFERER", reverse("finance:payroll_list")))
 
 
+# @role_required(allowed_roles=['admin', 'staff'])
+def _get_attendance_rate(selected_month: str):
+    """
+    Tính tỷ lệ chuyên cần (%) nếu dự án đã tích hợp model Django Attendance.
+    Trả về None khi nhánh main chưa có model Attendance để dashboard hiển thị an toàn.
+    """
+    for app_label in ("catalog", "attendance", "academics", "lichhoc"):
+        try:
+            attendance_model = apps.get_model(app_label, "Attendance")
+            if attendance_model is not None:
+                qs = attendance_model.objects.all()
+                parsed = _parse_billing_month(selected_month) if selected_month else None
+                if parsed and hasattr(attendance_model, "session"):
+                    year, month = parsed
+                    qs = qs.filter(session__lesson_date__year=year, session__lesson_date__month=month)
+                total = qs.count()
+                if total == 0:
+                    return 0.0
+                present_count = qs.filter(status__in=["present", "PRESENT", "late", "LATE"]).count()
+                return round(present_count * 100 / total, 1)
+        except LookupError:
+            continue
+    return None
+
+
 @role_required(allowed_roles=['admin', 'staff'])
 def finance_dashboard(request):
+    """Hiển thị số liệu thu-chi, học viên mới, tỷ lệ chuyên cần và dữ liệu biểu đồ Chart.js."""
     selected_month = request.GET.get("month", "").strip()
 
     invoices_qs = Invoice.objects.all()
     payments_qs = Payment.objects.select_related("invoice")
     payrolls_qs = TeacherPayroll.objects.all()
+    students_qs = StudentProfile.objects.all()
 
     if selected_month:
         invoices_qs = invoices_qs.filter(billing_month=selected_month)
         payments_qs = payments_qs.filter(invoice__billing_month=selected_month)
         payrolls_qs = payrolls_qs.filter(billing_month=selected_month)
+        parsed = _parse_billing_month(selected_month)
+        if parsed:
+            year, month = parsed
+            students_qs = students_qs.filter(created_at__year=year, created_at__month=month)
+    else:
+        # Mặc định khi chưa lọc tháng: đếm số học viên mới đăng ký trong tháng hiện tại
+        now = timezone.localdate()
+        students_qs = students_qs.filter(created_at__year=now.year, created_at__month=now.month)
 
     invoice_stats = invoices_qs.aggregate(
         total_billed=Sum("total_amount"),
@@ -387,6 +421,9 @@ def finance_dashboard(request):
     total_unpaid = max(total_billed - total_collected, Decimal("0"))
     total_payroll = payroll_stats["total_payroll"] or Decimal("0")
     net_balance = total_collected - total_payroll
+
+    new_students_count = students_qs.count()
+    attendance_rate = _get_attendance_rate(selected_month)
 
     # Tổng hợp dữ liệu biểu đồ theo tháng (tối đa 6 kỳ gần nhất)
     months = sorted(
@@ -419,8 +456,11 @@ def finance_dashboard(request):
         "total_unpaid": total_unpaid,
         "total_payroll": total_payroll,
         "net_balance": net_balance,
-        "chart_labels_json": json.dumps(chart_labels),
-        "chart_revenue_json": json.dumps(chart_revenue),
-        "chart_payroll_json": json.dumps(chart_payroll),
+        "new_students_count": new_students_count,
+        "attendance_rate": attendance_rate,
+        # Truyền list thuần để filter |json_script trong template tự encode đúng 1 lần
+        "chart_labels": chart_labels,
+        "chart_revenue": chart_revenue,
+        "chart_payroll": chart_payroll,
     }
     return render(request, "finance/dashboard.html", context)
