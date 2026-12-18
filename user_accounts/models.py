@@ -1,11 +1,12 @@
-from django.db.models.signals import post_save
-from django.db import models
 from django.contrib.auth.models import User
+from django.db import models
 from django.db.models.signals import post_save
 from django.dispatch import receiver
 
 
 class UserProfile(models.Model):
+    """Lưu thông tin mở rộng và vai trò phân quyền (RBAC) cho tài khoản người dùng."""
+
     ROLE_CHOICES = (
         ('admin', 'Quản trị viên (Admin)'),
         ('staff', 'Nhân viên (Staff)'),
@@ -24,10 +25,13 @@ class UserProfile(models.Model):
 
 @receiver(post_save, sender=User)
 def create_or_update_user_profile(sender, instance, created, **kwargs):
+    """
+    Signal tự động chạy mỗi khi đối tượng User được lưu.
+    - Khi tạo mới: tự tạo UserProfile đi kèm (superuser -> admin, user thường -> student).
+    - Khi cập nhật: đồng bộ lưu lại UserProfile nếu đã tồn tại.
+    """
     if created:
-        # Nếu là superuser thì mặc định gán quyền admin
         default_role = 'admin' if instance.is_superuser else 'student'
         UserProfile.objects.create(user=instance, role=default_role)
-    else:
-        if hasattr(instance, 'userprofile'):
-            instance.userprofile.save()
+    elif hasattr(instance, 'userprofile'):
+        instance.userprofile.save()
