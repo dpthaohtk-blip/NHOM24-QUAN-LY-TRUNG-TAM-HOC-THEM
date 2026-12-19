@@ -211,6 +211,25 @@
             </a>
 
         {% endif %}
+        {% if role == 'admin' or role == 'staff' or role == 'teacher' %}
+
+            <a href="{% url 'attendance:session_list' %}">
+                Sổ điểm danh
+            </a>
+
+            <a href="{% url 'attendance:score_entry' %}">
+                Nhập bảng điểm
+            </a>
+
+        {% endif %}
+
+        {% if role == 'admin' or role == 'staff' or role == 'student' %}
+
+            <a href="{% url 'attendance:student_portal' %}">
+                Cổng học viên
+            </a>
+
+        {% endif %}
 
     </aside>
 
@@ -319,13 +338,38 @@
                 {% endif %}
 
             </div>
+                         {% elif role == 'teacher' %}
 
-            {% elif role == 'teacher' or role == 'student' %}
+            <h2>Chức năng giảng dạy</h2>
 
-                <p>Cổng thông tin cá nhân đang được tích hợp.</p>
+            <div class="grid">
+
+                <a class="card" href="{% url 'attendance:session_list' %}">
+                    <h3>Sổ điểm danh</h3>
+                    <p>Điểm danh nhanh theo từng buổi học.</p>
+                </a>
+
+                <a class="card" href="{% url 'attendance:score_entry' %}">
+                    <h3>Nhập bảng điểm</h3>
+                    <p>Nhập điểm kiểm tra định kỳ cho cả lớp.</p>
+                </a>
+
+            </div>
+
+            {% elif role == 'student' %}
+
+            <h2>Cổng thông tin học viên</h2>
+
+            <div class="grid">
+
+                <a class="card" href="{% url 'attendance:student_portal' %}">
+                    <h3>Thời khóa biểu &amp; Điểm số</h3>
+                    <p>Xem lịch học, điểm kiểm tra và tỷ lệ chuyên cần.</p>
+                </a>
+
+            </div>
 
             {% endif %}
-
         </div>
 
     </main>
