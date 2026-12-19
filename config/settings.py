@@ -41,6 +41,7 @@ INSTALLED_APPS = [
     'catalog',
     'user_accounts',
     'finance',
+    'attendance',
 ]
 
 MIDDLEWARE = [

@@ -219,7 +219,7 @@ def sync_payrolls_from_lesson_sessions(billing_month: str, default_rate: Decimal
 
     # Tìm model LessonSession động để không gây ImportError khi module Lịch học chưa lên Django DB
     lesson_model = None
-    for app_label in ("catalog", "lichhoc", "schedule"):
+    for app_label in ("catalog", "lichhoc", "schedule", "attendance"):
         try:
             lesson_model = apps.get_model(app_label, "LessonSession")
             if lesson_model is not None:
