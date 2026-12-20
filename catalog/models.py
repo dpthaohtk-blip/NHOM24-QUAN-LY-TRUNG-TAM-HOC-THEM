@@ -176,6 +176,17 @@ class CourseClass(models.Model):
         blank=True,
         verbose_name="Lịch học",
     )
+    tuition_fee = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        default=0,
+        validators=[MinValueValidator(0)],
+        verbose_name="Học phí khóa học (VNĐ)",
+    )
+    start_date = models.DateField(null=True, blank=True, verbose_name="Ngày khai giảng")
+    
+    start_date = models.DateField(null=True, blank=True, verbose_name="Ngày khai giảng")
+    
     start_date = models.DateField(null=True, blank=True, verbose_name="Ngày khai giảng")
     end_date = models.DateField(null=True, blank=True, verbose_name="Ngày kết thúc")
     status = models.CharField(

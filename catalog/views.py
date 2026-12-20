@@ -329,3 +329,16 @@ def enrollment_transfer_view(request, pk):
         "catalog/enrollment_transfer.html",
         {"enrollment": enrollment, "form": form},
     )
+@role_required(allowed_roles=['admin', 'staff'])
+def class_delete_view(request, pk):
+    """Xóa lớp học (có trang xác nhận trước khi xóa)."""
+    course_class = get_object_or_404(CourseClass, pk=pk)
+    if request.method == "POST":
+        course_class.delete()
+        messages.success(request, f"Đã xóa lớp học {course_class.code}!")
+        return redirect("catalog:class_list")
+    return render(
+        request,
+        "catalog/confirm_delete.html",
+        {"object": course_class, "title": "Xóa lớp học", "back_url": "catalog:class_list"},
+    )
