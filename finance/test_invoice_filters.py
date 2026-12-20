@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from catalog.models import CourseClass, Room, Subject
+from catalog.models import CourseClass, Enrollment, Room, StudentProfile, Subject
 from .models import Invoice
 
 
@@ -13,10 +13,16 @@ class InvoiceFilterTests(TestCase):
     def setUpTestData(cls):
         cls.user = get_user_model().objects.create_user(username='manager26', is_superuser=True)
         cls.url = reverse('finance:invoice_list')
-        CourseClass.objects.create(
+        c3 = CourseClass.objects.create(
             code='C3', name='Lớp mới', room=Room.objects.create(name='A', capacity=20),
             subject=Subject.objects.create(code='TH', name='Tin học'),
         )
+        hv = StudentProfile.objects.create(
+            student_code='HV26', full_name='Học viên 26',
+            parent_name='Phụ huynh 26', parent_phone='0909000026',
+        )
+        Enrollment.objects.create(course_class=c3, student=hv, status='active')
+        
         for code, name, month, paid in [
             ('A1', 'Toán 10', '01', 400), ('A2', 'Toán 10', '01', 900),
             ('A3', 'Toán 10', '02', 0), ('B1', 'Toán 11', '01', 100),
