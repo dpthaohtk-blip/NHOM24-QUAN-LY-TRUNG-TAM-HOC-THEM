@@ -67,3 +67,94 @@ class AttendanceModuleTests(TestCase):
         score_model = _tim_model("ExamScore", "Score", "BangDiem")
         self.assertIsNotNone(attendance_model, "Chưa thấy model điểm danh trong models.py")
         self.assertIsNotNone(score_model, "Chưa thấy model điểm số trong models.py")
+
+from datetime import date, time
+from catalog.models import CourseClass, Room, Subject
+
+
+class ScheduleIntegrationTests(TestCase):
+    """Kiểm thử tự động sinh lịch học, phát hiện trùng phòng/GV và đổi lịch dạy bù."""
+
+    def setUp(self):
+        self.staff = _tao_user("staff_sched", "staff")
+        self.staff.userprofile.role = "staff"
+        self.staff.userprofile.save()
+
+        self.teacher1 = _tao_user("gv_toan", "teacher")
+        self.teacher1.userprofile.role = "teacher"
+        self.teacher1.userprofile.save()
+
+        self.teacher2 = _tao_user("gv_ly", "teacher")
+        self.teacher2.userprofile.role = "teacher"
+        self.teacher2.userprofile.save()
+
+        self.subject = Subject.objects.create(code="TOAN9", name="Toán 9")
+        self.room1 = Room.objects.create(name="P301", capacity=25)
+        self.room2 = Room.objects.create(name="P302", capacity=25)
+
+        self.class1 = CourseClass.objects.create(
+            code="T9A", name="Toán 9A", subject=self.subject, room=self.room1, teacher=self.teacher1
+        )
+        self.class2 = CourseClass.objects.create(
+            code="T9B", name="Toán 9B", subject=self.subject, room=self.room1, teacher=self.teacher2
+        )
+
+    def test_auto_generate_sessions_and_detect_room_conflict(self):
+        """Sinh lịch tự động Thứ 2 & Thứ 4 thành công; lớp khác trùng phòng cùng giờ phải bị cảnh báo."""
+        self.client.force_login(self.staff)
+        url = reverse("attendance:generate_schedule")
+
+        # Tạo lịch lớp T9A vào Thứ 2 (weekday=0) và Thứ 4 (weekday=2) tuần 07/12/2026 - 13/12/2026 -> 2 buổi
+        resp = self.client.post(url, {
+            "course_class": self.class1.id,
+            "room": self.room1.id,
+            "teacher": self.teacher1.id,
+            "start_date": "2026-12-07",
+            "end_date": "2026-12-13",
+            "weekdays": ["0", "2"],
+            "start_time": "18:00",
+            "end_time": "19:30",
+        })
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(attendance_models.LessonSession.objects.filter(course_class=self.class1).count(), 2)
+
+        # Lớp T9B xếp cùng phòng P301 cùng khung giờ Thứ 2 -> phải bị chặn trùng phòng (0 buổi tạo)
+        resp_conflict = self.client.post(url, {
+            "course_class": self.class2.id,
+            "room": self.room1.id,
+            "teacher": self.teacher2.id,
+            "start_date": "2026-12-07",
+            "end_date": "2026-12-07",
+            "weekdays": ["0"],
+            "start_time": "18:30",
+            "end_time": "20:00",
+        })
+        self.assertContains(resp_conflict, "Trùng phòng")
+        self.assertEqual(attendance_models.LessonSession.objects.filter(course_class=self.class2).count(), 0)
+
+    def test_reschedule_makeup_session_and_change_room(self):
+        """Đổi ngày dạy bù và đổi phòng cho buổi học khi không trùng lịch."""
+        self.client.force_login(self.staff)
+        session = attendance_models.LessonSession.objects.create(
+            course_class=self.class1,
+            lesson_date=date(2026, 12, 7),
+            start_time=time(18, 0),
+            end_time=time(19, 30),
+            room=self.room1,
+            teacher=self.teacher1,
+        )
+        resp = self.client.post(
+            reverse("attendance:reschedule_session", args=[session.id]),
+            {
+                "lesson_date": "2026-12-08",
+                "start_time": "18:00",
+                "end_time": "19:30",
+                "room": self.room2.id,
+                "teacher": self.teacher1.id,
+                "status": "SCHEDULED",
+            },
+        )
+        self.assertRedirects(resp, reverse("attendance:session_list"))
+        session.refresh_from_db()
+        self.assertEqual(session.lesson_date, date(2026, 12, 8))
+        self.assertEqual(session.room_id, self.room2.id)

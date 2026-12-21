@@ -320,3 +320,95 @@ def student_portal(request):
             "attendance_rate": attendance_rate,
         },
     )
+from .forms import GenerateScheduleForm, RescheduleSessionForm
+from .schedule_service import auto_generate_sessions_for_class, reschedule_db_session
+
+
+@role_required(allowed_roles=["admin", "staff"])
+def generate_schedule_view(request):
+    """Màn hình tự động sinh các buổi học cho lớp và kiểm tra trùng phòng / giáo viên."""
+    class_id = request.GET.get("class_id", "").strip()
+    initial = {}
+    if class_id.isdigit():
+        cls = CourseClass.objects.filter(pk=int(class_id)).first()
+        if cls:
+            initial["course_class"] = cls
+            if cls.start_date:
+                initial["start_date"] = cls.start_date.isoformat()
+            if cls.end_date:
+                initial["end_date"] = cls.end_date.isoformat()
+
+    form = GenerateScheduleForm(request.POST or None, initial=initial)
+    generated = None
+    conflicts = []
+
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        course_class = data["course_class"]
+        room = data["room"] or course_class.room
+        teacher = data["teacher"] or course_class.teacher
+
+        try:
+            generated, conflicts = auto_generate_sessions_for_class(
+                course_class=course_class,
+                start_date=data["start_date"],
+                end_date=data["end_date"],
+                weekdays=set(data["weekdays"]),
+                start_time=data["start_time"],
+                end_time=data["end_time"],
+                room=room,
+                teacher=teacher,
+            )
+            if not generated and not conflicts:
+                form.add_error(None, "Không có ngày nào khớp với các thứ đã chọn trong khoảng thời gian này.")
+        except ValueError as exc:
+            form.add_error(None, str(exc))
+
+    return render(
+        request,
+        "attendance/generate_schedule.html",
+        {
+            "form": form,
+            "generated": generated,
+            "conflicts": conflicts,
+        },
+    )
+
+
+@role_required(allowed_roles=["admin", "staff"])
+def reschedule_session_view(request, session_id):
+    """Màn hình xếp lịch dạy bù, đổi phòng hoặc đổi giáo viên cho một buổi học."""
+    session = get_object_or_404(
+        LessonSession.objects.select_related("course_class", "room", "teacher"),
+        pk=session_id,
+    )
+    form = RescheduleSessionForm(request.POST or None, session=session)
+    conflicts = []
+
+    if request.method == "POST" and form.is_valid():
+        data = form.cleaned_data
+        updated, conflicts = reschedule_db_session(
+            session=session,
+            new_date=data["lesson_date"],
+            new_start_time=data["start_time"],
+            new_end_time=data["end_time"],
+            new_room=data["room"],
+            new_teacher=data["teacher"],
+            new_status=data["status"],
+        )
+        if updated is not None:
+            messages.success(
+                request,
+                f"Đã cập nhật lịch buổi học lớp {session.course_class.code} sang ngày {updated.lesson_date:%d/%m/%Y}.",
+            )
+            return redirect("attendance:session_list")
+
+    return render(
+        request,
+        "attendance/reschedule_session.html",
+        {
+            "session": session,
+            "form": form,
+            "conflicts": conflicts,
+        },
+    )
