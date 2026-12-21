@@ -189,6 +189,9 @@
             <a href="{% url 'catalog:room_list' %}">
                 Quản lý phòng học
             </a>
+            <a href="{% url 'attendance:generate_schedule' %}">
+                Tự động sinh lịch học
+            </a>
 
             <a href="{% url 'finance:invoice_list' %}">
                 Quản lý học phí
@@ -307,6 +310,12 @@
                    href="{% url 'catalog:room_list' %}">
                     <h3>Quản lý phòng học</h3>
                     <p>Quản lý phòng học và sức chứa.</p>
+                </a>
+                
+                <a class="card"
+                   href="{% url 'attendance:generate_schedule' %}">
+                    <h3>Xếp lịch &amp; Trùng lịch</h3>
+                    <p>Tự động sinh buổi học, dạy bù và kiểm tra trùng phòng/GV.</p>
                 </a>
 
                 <a class="card"

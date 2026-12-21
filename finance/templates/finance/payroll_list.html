@@ -10,11 +10,11 @@
 <div class="container py-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="mb-0">Quản lý Bảng lương Giáo viên</h2>
-        <div class="d-flex gap-2">
+    <div class="d-flex gap-2">
+            <a href="{% url 'user_accounts:home' %}" class="btn btn-outline-dark">← Trang chủ</a>
             <a href="{% url 'finance:invoice_list' %}" class="btn btn-outline-primary">Quản lý Hóa đơn</a>
-            <a href="/admin/" class="btn btn-outline-secondary">Trang Admin</a>
+            <a href="{% url 'finance:dashboard' %}" class="btn btn-outline-info">Dashboard</a>
         </div>
-    </div>
 
     {% if messages %}
         {% for message in messages %}
@@ -41,6 +41,27 @@
                     <div class="fs-4 fw-bold text-success">{{ total_sessions }} buổi</div>
                 </div>
             </div>
+        </div>
+    </div>
+
+    <div class="card mb-3 border-success">
+        <div class="card-header fw-semibold bg-success text-white">Tự động tổng hợp lương giáo viên từ Lịch buổi học</div>
+        <div class="card-body">
+            <form method="post" action="{% url 'finance:generate_payroll' %}" class="row g-3 align-items-end">
+                {% csrf_token %}
+                <input type="hidden" name="mode" value="auto">
+                <div class="col-md-4">
+                    <label class="form-label">Kỳ lương (Tháng)</label>
+                    <input type="month" name="billing_month" value="{{ selected_month|default:default_month }}" class="form-control" required>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">Đơn giá mặc định / buổi (đ)</label>
+                    <input type="number" name="default_rate" value="250000" min="1000" step="10000" class="form-control" required>
+                </div>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-success w-100">Tự động đếm buổi &amp; Tính lương</button>
+                </div>
+            </form>
         </div>
     </div>
 
