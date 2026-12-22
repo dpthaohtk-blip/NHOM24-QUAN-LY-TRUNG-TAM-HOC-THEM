@@ -230,11 +230,11 @@ def sync_payrolls_from_lesson_sessions(billing_month: str, default_rate: Decimal
     if lesson_model is None:
         return 0, "Chưa có bảng LessonSession trong Django DB; vui lòng nhập số buổi thủ công ở form bên dưới."
 
+        # Chỉ tổng hợp các buổi học giáo viên đã dạy & hoàn thành điểm danh (status="COMPLETED")
     rows = (
         lesson_model.objects
         .select_related("teacher")
-        .filter(lesson_date__year=year, lesson_date__month=month)
-        .exclude(status="CANCELLED")
+        .filter(lesson_date__year=year, lesson_date__month=month, status="COMPLETED")
         .values("teacher__id", "teacher__username", "teacher__first_name", "teacher__last_name")
         .annotate(sessions_taught=Count("id"))
     )
@@ -251,8 +251,8 @@ def sync_payrolls_from_lesson_sessions(billing_month: str, default_rate: Decimal
             "rate_per_session": default_rate,
         })
 
-    if not teacher_records:
-        return 0, f"Không có buổi dạy nào trong kỳ {billing_month}."
+        if not teacher_records:
+            return 0, f"Chưa có buổi dạy nào hoàn thành (đã điểm danh) trong kỳ {billing_month}."
 
     payrolls = generate_monthly_payrolls(billing_month, teacher_records)
     return len(payrolls), None

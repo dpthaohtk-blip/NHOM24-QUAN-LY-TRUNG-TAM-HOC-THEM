@@ -173,7 +173,7 @@ class CourseClassEnrollmentTests(StaffTests):
         resp = self.client.post(reverse("catalog:class_delete", args=[course_class.pk]))
         self.assertRedirects(resp, reverse("catalog:class_list"))
         self.assertFalse(CourseClass.objects.filter(pk=course_class.pk).exists())
-            def test_cannot_delete_class_with_active_enrollments(self):
+    def test_cannot_delete_class_with_active_enrollments(self):
         """Không cho phép xóa lớp khi vẫn còn học viên đang theo học (status='active')."""
         subject = Subject.objects.create(code="SINH10", name="Sinh 10")
         room = Room.objects.create(name="P205", capacity=20)
