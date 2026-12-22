@@ -152,3 +152,34 @@ class FinanceModuleTests(TestCase):
             self.client.get(reverse("finance:invoice_list"))
 
         self.assertEqual(len(ctx_one), len(ctx_many))
+
+    def test_auto_sync_payroll_counts_only_completed_sessions(self):
+        """Tính lương tự động chỉ đếm buổi học COMPLETED, bỏ qua buổi SCHEDULED và CANCELLED."""
+        from datetime import time
+        from attendance.models import LessonSession
+
+        teacher = User.objects.create_user(username="gv_luong", first_name="Minh", last_name="Trần")
+        teacher.userprofile.role = "teacher"
+        teacher.userprofile.save()
+
+        # Tạo 1 buổi COMPLETED, 1 buổi SCHEDULED, 1 buổi CANCELLED trong tháng 2026-12
+        for day, st in ((5, "COMPLETED"), (7, "SCHEDULED"), (9, "CANCELLED")):
+            LessonSession.objects.create(
+                course_class=self.course_class,
+                lesson_date=date(2026, 12, day),
+                start_time=time(18, 0),
+                end_time=time(19, 30),
+                room=self.room,
+                teacher=teacher,
+                status=st,
+            )
+
+        self.client.login(username="staff_fin", password="Password123!")
+        resp = self.client.post(
+            reverse("finance:generate_payroll"),
+            {"mode": "auto", "billing_month": "2026-12", "default_rate": "300000"},
+        )
+        self.assertEqual(resp.status_code, 302)
+        payroll = TeacherPayroll.objects.get(billing_month="2026-12")
+        self.assertEqual(payroll.sessions_taught, 1)
+        self.assertEqual(payroll.total_salary, Decimal("300000.00"))
