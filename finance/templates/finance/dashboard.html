@@ -3,18 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Thống kê Tài chính</title>
+    <title>Dashboard Thống kê Tài chính &amp; Học vụ</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body class="bg-light">
 <div class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <h2 class="mb-0">Dashboard Thống kê Tài chính</h2>
-        <div class="d-flex gap-2">
+        <h2 class="mb-0">Dashboard Thống kê Tổng quan</h2>
+        <div class="d-flex gap-2 flex-wrap">
             <a href="{% url 'user_accounts:home' %}" class="btn btn-outline-dark">← Trang chủ</a>
+            <a href="{% url 'finance:invoice_list' %}" class="btn btn-outline-primary">Hóa đơn</a>
             <a href="{% url 'finance:payroll_list' %}" class="btn btn-outline-success">Bảng lương GV</a>
-            <a href="/admin/" class="btn btn-outline-secondary">Admin</a>
+            <a href="{% url 'finance:export_invoices_csv' %}?month={{ selected_month }}" class="btn btn-success">⬇ Xuất Excel (CSV)</a>
         </div>
     </div>
 
@@ -90,10 +91,74 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header fw-semibold">Biểu đồ Thu học phí & Lương giáo viên theo tháng</div>
-        <div class="card-body">
-            <canvas id="financeChart" height="100"></canvas>
+    <div class="row g-3 mb-4">
+        <div class="col-lg-7">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header fw-semibold">Biểu đồ Thu học phí &amp; Lương giáo viên theo tháng</div>
+                <div class="card-body">
+                    <canvas id="financeChart" height="120"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100 shadow-sm">
+                <div class="card-header fw-semibold">Biểu đồ Tăng trưởng Học viên mới</div>
+                <div class="card-body">
+                    <canvas id="studentGrowthChart" height="165"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100">
+                <div class="card-header fw-semibold bg-primary text-white">Các lớp sắp khai giảng</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 bg-white">
+                        <thead class="table-light">
+                            <tr><th>Mã lớp</th><th>Tên lớp</th><th>Phòng</th><th>Ngày KG</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for cls in upcoming_classes %}
+                                <tr>
+                                    <td><strong>{{ cls.code }}</strong></td>
+                                    <td><a href="{% url 'catalog:class_detail' cls.pk %}">{{ cls.name }}</a></td>
+                                    <td>{{ cls.room.name }}</td>
+                                    <td>{{ cls.start_date|date:"d/m/Y"|default:"Chưa ấn định" }}</td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">Không có lớp nào đang chờ khai giảng.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card shadow-sm h-100 border-danger">
+                <div class="card-header fw-semibold bg-danger text-white">Cảnh báo học viên vắng học nhiều</div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-hover mb-0 bg-white">
+                        <thead class="table-light">
+                            <tr><th>Học viên</th><th>Phụ huynh</th><th>SĐT liên hệ</th><th>Số buổi vắng</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for st in high_absence_students %}
+                                <tr>
+                                    <td><strong>{{ st.student__student_code }}</strong> - {{ st.student__full_name }}</td>
+                                    <td>{{ st.student__parent_name }}</td>
+                                    <td>{{ st.student__parent_phone }}</td>
+                                    <td><span class="badge bg-danger">{{ st.absent_count }} buổi</span></td>
+                                </tr>
+                            {% empty %}
+                                <tr><td colspan="4" class="text-center text-muted py-3">Chưa có học viên nào vắng học.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 </div>
@@ -101,12 +166,13 @@
 {{ chart_labels|json_script:"chart-labels-data" }}
 {{ chart_revenue|json_script:"chart-revenue-data" }}
 {{ chart_payroll|json_script:"chart-payroll-data" }}
+{{ student_growth_labels|json_script:"growth-labels-data" }}
+{{ student_growth_counts|json_script:"growth-counts-data" }}
 
 <script>
     const labels = JSON.parse(document.getElementById("chart-labels-data").textContent);
     const revenueData = JSON.parse(document.getElementById("chart-revenue-data").textContent);
     const payrollData = JSON.parse(document.getElementById("chart-payroll-data").textContent);
-    // Khai báo ctx trỏ tới thẻ canvas trước khi vẽ biểu đồ Chart.js
     const ctx = document.getElementById("financeChart");
 
     new Chart(ctx, {
@@ -128,11 +194,32 @@
         },
         options: {
             responsive: true,
-            scales: {
-                y: {
-                    beginAtZero: true
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    const growthLabels = JSON.parse(document.getElementById("growth-labels-data").textContent);
+    const growthCounts = JSON.parse(document.getElementById("growth-counts-data").textContent);
+    const growthCtx = document.getElementById("studentGrowthChart");
+
+    new Chart(growthCtx, {
+        type: "line",
+        data: {
+            labels: growthLabels,
+            datasets: [
+                {
+                    label: "Học viên mới",
+                    data: growthCounts,
+                    borderColor: "rgba(25, 135, 84, 0.9)",
+                    backgroundColor: "rgba(25, 135, 84, 0.2)",
+                    fill: true,
+                    tension: 0.25
                 }
-            }
+            ]
+        },
+        options: {
+            responsive: true,
+            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
         }
     });
 </script>

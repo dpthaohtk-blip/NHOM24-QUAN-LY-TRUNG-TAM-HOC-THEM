@@ -158,3 +158,55 @@ class ScheduleIntegrationTests(TestCase):
         session.refresh_from_db()
         self.assertEqual(session.lesson_date, date(2026, 12, 8))
         self.assertEqual(session.room_id, self.room2.id)
+
+class LessonTopicAndAbsenceTypeTests(TestCase):
+    """Kiểm thử lưu nội dung bài giảng (lesson_topic) và tách Vắng có phép / Vắng không phép."""
+
+    def test_mark_attendance_saves_lesson_topic_and_excused_absence(self):
+        from catalog.models import Enrollment, StudentProfile
+
+        teacher = _tao_user("gv_topic", "teacher")
+        teacher.userprofile.role = "teacher"
+        teacher.userprofile.save()
+
+        student_user = _tao_user("hv_topic", "student")
+        student = StudentProfile.objects.create(
+            user=student_user,
+            student_code="HV777",
+            full_name="Phạm Gia Bảo",
+            parent_name="Phạm Văn Long",
+            parent_phone="0907777777",
+        )
+        subj = Subject.objects.create(code="ANH10", name="Tiếng Anh 10")
+        room = Room.objects.create(name="P501", capacity=20)
+        cls = CourseClass.objects.create(code="ANH10A", name="Anh 10A", subject=subj, room=room, teacher=teacher)
+        Enrollment.objects.create(course_class=cls, student=student, status="active")
+
+        session = attendance_models.LessonSession.objects.create(
+            course_class=cls,
+            lesson_date=date(2026, 12, 12),
+            start_time=time(17, 30),
+            end_time=time(19, 0),
+            room=room,
+            teacher=teacher,
+        )
+
+        self.client.force_login(teacher)
+        resp = self.client.post(
+            reverse("attendance:mark_attendance", args=[session.id]),
+            {
+                "lesson_topic": "Unit 5: Present Perfect | BTVN: Workbook tr.30",
+                f"status_{student.id}": "absent_excused",
+                f"note_{student.id}": "Phụ huynh xin nghỉ ốm",
+            },
+        )
+        self.assertEqual(resp.status_code, 302)
+        session.refresh_from_db()
+        self.assertEqual(session.lesson_topic, "Unit 5: Present Perfect | BTVN: Workbook tr.30")
+        att = attendance_models.Attendance.objects.get(session=session, student=student)
+        self.assertEqual(att.status, "absent_excused")
+
+        self.client.force_login(student_user)
+        portal = self.client.get(reverse("attendance:student_portal"))
+        self.assertContains(portal, "Unit 5: Present Perfect")
+        self.assertContains(portal, "Vắng có phép")

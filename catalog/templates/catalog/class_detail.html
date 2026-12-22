@@ -54,6 +54,7 @@
           <tr>
             <th>Học viên</th>
             <th>Trạng thái</th>
+            <th>Giảm học phí</th>
             <th>Ghi chú</th>
             <th>Thao tác</th>
           </tr>
@@ -63,6 +64,7 @@
           <tr>
             <td>{{ e.student }}</td>
             <td>{{ e.get_status_display }}</td>
+            <td>{% if e.discount_percent %}<span class="badge bg-info text-dark">-{{ e.discount_percent }}%</span>{% else %}0%{% endif %}</td>
             <td>{{ e.note|default:"-" }}</td>
             <td>
               {% if e.status == "active" %}
@@ -77,7 +79,7 @@
             </td>
           </tr>
           {% empty %}
-          <tr><td colspan="4" class="text-center text-muted">Chưa có học viên ghi danh.</td></tr>
+          <tr><td colspan="5" class="text-center text-muted">Chưa có học viên ghi danh.</td></tr>
           {% endfor %}
         </tbody>
       </table>

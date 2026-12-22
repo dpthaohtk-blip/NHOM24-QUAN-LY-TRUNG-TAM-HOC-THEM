@@ -1,3 +1,4 @@
+import csv
 import uuid
 from datetime import date
 from decimal import Decimal, InvalidOperation
@@ -7,6 +8,7 @@ from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count, F, Sum
 from django.db.models.functions import Greatest
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -71,10 +73,65 @@ def invoice_list(request):
 
 
 @role_required(allowed_roles=['admin', 'staff'])
+def export_invoices_csv(request):
+    """Xuất danh sách hóa đơn học phí & công nợ ra file CSV chuẩn UTF-8 BOM mở trực tiếp bằng Excel."""
+    status_filter = request.GET.get('status', '').strip()
+    month_filter = request.GET.get('month', '').strip()
+    class_filter = request.GET.get('class_name', '').strip()
+
+    invoices = Invoice.objects.all()
+    if class_filter:
+        invoices = invoices.filter(class_name=class_filter)
+    if status_filter:
+        invoices = invoices.filter(status=status_filter)
+    if month_filter:
+        invoices = invoices.filter(billing_month=month_filter)
+
+    filename_suffix = f"_{month_filter}" if month_filter else "_tat_ca"
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="bao_cao_hoc_phi{filename_suffix}.csv"'
+    # Ghi BOM UTF-8 để Microsoft Excel trên Windows hiển thị đúng tiếng Việt có dấu
+    response.write("\ufeff")
+
+    writer = csv.writer(response)
+    writer.writerow([
+        "Mã hóa đơn",
+        "Mã học viên",
+        "Họ tên học viên",
+        "Lớp học",
+        "Kỳ thu",
+        "Học phí gốc (VNĐ)",
+        "Miễn giảm (VNĐ)",
+        "Tổng phải thu (VNĐ)",
+        "Đã thu (VNĐ)",
+        "Còn nợ (VNĐ)",
+        "Hạn thanh toán",
+        "Trạng thái",
+    ])
+    for inv in invoices:
+        writer.writerow([
+            inv.invoice_code,
+            inv.student_code,
+            inv.student_name,
+            inv.class_name,
+            inv.billing_month,
+            int(inv.tuition_fee),
+            int(inv.discount),
+            int(inv.total_amount),
+            int(inv.paid_amount),
+            int(inv.remaining_amount),
+            inv.due_date.strftime("%d/%m/%Y") if inv.due_date else "",
+            inv.get_status_display(),
+        ])
+    return response
+
+
+@role_required(allowed_roles=['admin', 'staff'])
 @require_POST
 def generate_monthly_invoices(request):
     """
-    Sinh hóa đơn hàng loạt cho kỳ thu (YYYY-MM) từ dữ liệu ghi danh Enrollment thật trong DB.
+    Sinh hóa đơn hàng loạt cho kỳ thu (YYYY-MM) từ dữ liệu ghi danh Enrollment thật trong DB,
+    tự động áp dụng tỷ lệ miễn giảm học phí (discount_percent) của từng học viên.
     """
     billing_month = request.POST.get('billing_month', '').strip()
     due_date_str = request.POST.get('due_date', '').strip()
@@ -93,8 +150,6 @@ def generate_monthly_invoices(request):
         messages.error(request, "Hạn thanh toán hoặc mức học phí mặc định không hợp lệ.")
         return redirect('finance:invoice_list')
 
-    # Enrollment trong catalog/models.py dùng status='active' (chữ thường).
-    # Dùng select_related để lấy luôn StudentProfile và CourseClass trong 1 câu SQL.
     active_enrollments = (
         Enrollment.objects
         .select_related('student', 'course_class')
@@ -105,7 +160,6 @@ def generate_monthly_invoices(request):
         messages.warning(request, "Chưa có học viên nào đang ghi danh học để sinh hóa đơn.")
         return redirect('finance:invoice_list')
 
-    # Lấy trước danh sách hóa đơn đã tồn tại trong kỳ để tránh chạy .exists() trong vòng lặp
     existing_pairs = set(
         Invoice.objects
         .filter(billing_month=billing_month)
@@ -120,9 +174,10 @@ def generate_monthly_invoices(request):
         if pair in existing_pairs:
             continue
 
-        # CourseClass hiện chưa có cột tuition_fee; ưu tiên lấy nếu có, ngược lại dùng default_fee
         class_fee = getattr(course_class, 'tuition_fee', None)
         tuition_fee = Decimal(str(class_fee)) if class_fee else default_fee
+        discount_pct = getattr(enrollment, 'discount_percent', 0) or 0
+        discount_amount = (tuition_fee * Decimal(discount_pct) / Decimal('100')).quantize(Decimal('1'))
 
         code = f"HD-{billing_month.replace('-', '')}-{uuid.uuid4().hex[:5].upper()}"
         Invoice.objects.create(
@@ -132,6 +187,7 @@ def generate_monthly_invoices(request):
             class_name=course_class.name,
             billing_month=billing_month,
             tuition_fee=tuition_fee,
+            discount=discount_amount,
             due_date=due_date,
         )
         existing_pairs.add(pair)
@@ -174,12 +230,9 @@ def record_payment(request, invoice_id):
     return redirect('finance:invoice_list')
 
 
-# Không gắn @role_required vì đây là hàm helper nghiệp vụ (tham số đầu là billing_month, không phải request)
 @transaction.atomic
 def generate_monthly_payrolls(billing_month, teacher_records):
-    """
-    Tạo hoặc cập nhật hàng loạt bảng lương tháng từ danh sách dict teacher_records.
-    """
+    """Tạo hoặc cập nhật hàng loạt bảng lương tháng từ danh sách dict teacher_records."""
     created_or_updated = []
     for item in teacher_records:
         teacher_code = item["teacher_code"].strip()
@@ -237,7 +290,6 @@ def sync_payrolls_from_lesson_sessions(billing_month: str, default_rate: Decimal
         .annotate(sessions_taught=Count("id"))
     )
 
-    # Tra cứu hồ sơ TeacherProfile để lấy đúng mã GV, họ tên và đơn giá riêng của từng giáo viên
     teacher_ids = [r["teacher__id"] for r in rows if r["teacher__id"]]
     profile_by_user = {}
     try:
@@ -374,12 +426,8 @@ def update_payroll_status(request, payroll_id):
     return redirect(request.META.get("HTTP_REFERER", reverse("finance:payroll_list")))
 
 
-# @role_required(allowed_roles=['admin', 'staff'])
 def _get_attendance_rate(selected_month: str):
-    """
-    Tính tỷ lệ chuyên cần (%) nếu dự án đã tích hợp model Django Attendance.
-    Trả về None khi nhánh main chưa có model Attendance để dashboard hiển thị an toàn.
-    """
+    """Tính tỷ lệ chuyên cần (%) từ model Attendance."""
     for app_label in ("catalog", "attendance", "academics", "lichhoc"):
         try:
             attendance_model = apps.get_model(app_label, "Attendance")
@@ -401,7 +449,13 @@ def _get_attendance_rate(selected_month: str):
 
 @role_required(allowed_roles=['admin', 'staff'])
 def finance_dashboard(request):
-    """Hiển thị số liệu thu-chi, học viên mới, tỷ lệ chuyên cần và dữ liệu biểu đồ Chart.js."""
+    """
+    Dashboard tổng quan Tài chính & Học vụ:
+    - Doanh thu, công nợ, lương giáo viên, chênh lệch thu-chi
+    - Biểu đồ cột Thu học phí & Lương GV theo tháng
+    - Biểu đồ đường Tăng trưởng học viên mới theo tháng
+    - Bảng các lớp sắp khai giảng & Cảnh báo học viên vắng học nhiều
+    """
     selected_month = request.GET.get("month", "").strip()
 
     invoices_qs = Invoice.objects.all()
@@ -418,7 +472,6 @@ def finance_dashboard(request):
             year, month = parsed
             students_qs = students_qs.filter(created_at__year=year, created_at__month=month)
     else:
-        # Mặc định khi chưa lọc tháng: đếm số học viên mới đăng ký trong tháng hiện tại
         now = timezone.localdate()
         students_qs = students_qs.filter(created_at__year=now.year, created_at__month=now.month)
 
@@ -438,7 +491,6 @@ def finance_dashboard(request):
     new_students_count = students_qs.count()
     attendance_rate = _get_attendance_rate(selected_month)
 
-    # Tổng hợp dữ liệu biểu đồ theo tháng (tối đa 6 kỳ gần nhất)
     months = sorted(
         set(Invoice.objects.values_list("billing_month", flat=True))
         | set(TeacherPayroll.objects.values_list("billing_month", flat=True))
@@ -461,6 +513,50 @@ def finance_dashboard(request):
     chart_revenue = [float(revenue_by_month.get(m) or 0) for m in months]
     chart_payroll = [float(payroll_by_month.get(m) or 0) for m in months]
 
+    # Thống kê biểu đồ tăng trưởng học viên mới theo tháng (6 kỳ gần nhất)
+    growth_counter = {}
+    for dt in StudentProfile.objects.values_list("created_at", flat=True):
+        if dt:
+            key = timezone.localtime(dt).strftime("%Y-%m")
+            growth_counter[key] = growth_counter.get(key, 0) + 1
+    student_growth_labels = sorted(growth_counter.keys())[-6:]
+    student_growth_counts = [growth_counter[m] for m in student_growth_labels]
+
+    # Danh sách các lớp sắp khai giảng (status='planned')
+    upcoming_classes = (
+        CourseClass.objects.select_related("room", "subject")
+        .filter(status="planned", is_active=True)
+        .order_by("start_date", "code")[:10]
+    )
+
+    # Cảnh báo học viên vắng học nhiều (gồm vắng có phép, không phép và mã absent cũ)
+    high_absence_students = []
+    try:
+        attendance_model = apps.get_model("attendance", "Attendance")
+        abs_qs = attendance_model.objects.filter(
+            status__in=["absent", "absent_excused", "absent_unexcused"]
+        )
+        if selected_month:
+            parsed = _parse_billing_month(selected_month)
+            if parsed:
+                year, month = parsed
+                abs_qs = abs_qs.filter(
+                    session__lesson_date__year=year,
+                    session__lesson_date__month=month,
+                )
+        high_absence_students = list(
+            abs_qs.values(
+                "student__student_code",
+                "student__full_name",
+                "student__parent_name",
+                "student__parent_phone",
+            )
+            .annotate(absent_count=Count("id"))
+            .order_by("-absent_count", "student__student_code")[:10]
+        )
+    except LookupError:
+        pass
+
     context = {
         "selected_month": selected_month,
         "default_month": timezone.now().strftime("%Y-%m"),
@@ -471,18 +567,20 @@ def finance_dashboard(request):
         "net_balance": net_balance,
         "new_students_count": new_students_count,
         "attendance_rate": attendance_rate,
-        # Truyền list thuần để filter |json_script trong template tự encode đúng 1 lần
         "chart_labels": chart_labels,
         "chart_revenue": chart_revenue,
         "chart_payroll": chart_payroll,
+        "student_growth_labels": student_growth_labels,
+        "student_growth_counts": student_growth_counts,
+        "upcoming_classes": upcoming_classes,
+        "high_absence_students": high_absence_students,
     }
     return render(request, "finance/dashboard.html", context)
 
+
 @role_required(allowed_roles=["admin", "staff", "student"])
 def invoice_receipt(request, invoice_id):
-    """Trang biên lai / phiếu thu học phí chuẩn in ấn (HTML Print / Save PDF)."""
-    from django.http import HttpResponseForbidden
-
+    """Trang biên lai / phiếu thu học phí chuẩn in ấn (HTML Print / Save PDF) tích hợp mã VietQR."""
     invoice = get_object_or_404(Invoice.objects.prefetch_related("payments"), pk=invoice_id)
 
     if not request.user.is_superuser:

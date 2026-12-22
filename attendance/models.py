@@ -8,7 +8,7 @@ from catalog.models import CourseClass, Room, StudentProfile
 
 class LessonSession(models.Model):
     """
-    Lưu từng buổi học cụ thể của một lớp.
+    Lưu từng buổi học cụ thể của một lớp kèm nội dung bài giảng / bài tập về nhà.
     Đặt tên trường (teacher, lesson_date, status) khớp với hook trong
     finance/views.py (sync_payrolls_from_lesson_sessions) để tính lương tự động.
     """
@@ -42,6 +42,11 @@ class LessonSession(models.Model):
         related_name="lesson_sessions",
         verbose_name="Phòng học",
     )
+    lesson_topic = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name="Nội dung bài giảng / Bài tập về nhà",
+    )
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
@@ -57,7 +62,6 @@ class LessonSession(models.Model):
         ordering = ["lesson_date", "start_time"]
 
     def clean(self):
-        # Đảm bảo giờ bắt đầu luôn trước giờ kết thúc
         if self.start_time and self.end_time and self.start_time >= self.end_time:
             raise ValidationError("Giờ bắt đầu phải trước giờ kết thúc.")
 
@@ -68,13 +72,21 @@ class LessonSession(models.Model):
 class Attendance(models.Model):
     """
     Bản ghi điểm danh của từng học viên trong một buổi học.
-    Đặt tên model Attendance và các trường session, status khớp với
-    _get_attendance_rate trong finance/views.py để dashboard tự lấy tỷ lệ chuyên cần.
+    Hỗ trợ tách Vắng có phép / Vắng không phép theo đặc tả, đồng thời giữ mã 'absent' tương thích cũ.
     """
 
     STATUS_CHOICES = [
         ("present", "Có mặt"),
+        ("absent_excused", "Vắng có phép"),
+        ("absent_unexcused", "Vắng không phép"),
+        ("late", "Đi muộn"),
         ("absent", "Vắng"),
+    ]
+
+    UI_STATUS_CHOICES = [
+        ("present", "Có mặt"),
+        ("absent_excused", "Vắng có phép"),
+        ("absent_unexcused", "Vắng không phép"),
         ("late", "Đi muộn"),
     ]
 
@@ -99,7 +111,7 @@ class Attendance(models.Model):
     note = models.CharField(
         max_length=255,
         blank=True,
-        verbose_name="Ghi chú",
+        verbose_name="Nhận xét / Ghi chú buổi học",
     )
     marked_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -114,7 +126,6 @@ class Attendance(models.Model):
     class Meta:
         verbose_name = "Điểm danh"
         verbose_name_plural = "Sổ điểm danh"
-        # Mỗi học viên chỉ có 1 bản ghi điểm danh cho 1 buổi học
         constraints = [
             models.UniqueConstraint(
                 fields=["session", "student"],

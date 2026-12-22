@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -248,6 +248,12 @@ class Enrollment(models.Model):
         choices=STATUS_CHOICES,
         default="active",
         verbose_name="Trạng thái ghi danh",
+    )
+    discount_percent = models.PositiveSmallIntegerField(
+        default=0,
+        blank=True,
+        validators=[MaxValueValidator(100)],
+        verbose_name="Giảm học phí (%)",
     )
     note = models.TextField(blank=True, verbose_name="Ghi chú (chuyển lớp / bảo lưu)")
     enrolled_at = models.DateTimeField(default=timezone.now, verbose_name="Ngày ghi danh")
