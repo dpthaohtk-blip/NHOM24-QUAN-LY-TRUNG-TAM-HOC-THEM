@@ -173,3 +173,26 @@ class CourseClassEnrollmentTests(StaffTests):
         resp = self.client.post(reverse("catalog:class_delete", args=[course_class.pk]))
         self.assertRedirects(resp, reverse("catalog:class_list"))
         self.assertFalse(CourseClass.objects.filter(pk=course_class.pk).exists())
+            def test_cannot_delete_class_with_active_enrollments(self):
+        """Không cho phép xóa lớp khi vẫn còn học viên đang theo học (status='active')."""
+        subject = Subject.objects.create(code="SINH10", name="Sinh 10")
+        room = Room.objects.create(name="P205", capacity=20)
+        course_class = CourseClass.objects.create(
+            code="SINH10A", name="Sinh 10A", subject=subject, room=room
+        )
+        student = StudentProfile.objects.create(**student_data("HV99"))
+        Enrollment.objects.create(course_class=course_class, student=student, status="active")
+
+        resp = self.client.post(reverse("catalog:class_delete", args=[course_class.pk]), follow=True)
+        self.assertContains(resp, "Không thể xóa lớp")
+        self.assertTrue(CourseClass.objects.filter(pk=course_class.pk).exists())
+
+    def test_student_profile_form_allows_linking_student_user(self):
+        """Form học viên cho phép liên kết tài khoản đăng nhập có vai trò student."""
+        student_user = get_user_model().objects.create_user(username="hv_portal_01", password="Password123!")
+        data = student_data("HV100")
+        data["user"] = student_user.pk
+        form = StudentProfileForm(data=data)
+        self.assertTrue(form.is_valid(), form.errors)
+        profile = form.save()
+        self.assertEqual(profile.user, student_user)

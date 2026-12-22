@@ -331,9 +331,15 @@ def enrollment_transfer_view(request, pk):
     )
 @role_required(allowed_roles=['admin', 'staff'])
 def class_delete_view(request, pk):
-    """Xóa lớp học (có trang xác nhận trước khi xóa)."""
+    """Xóa lớp học; từ chối xóa nếu lớp vẫn đang có học viên ghi danh theo học."""
     course_class = get_object_or_404(CourseClass, pk=pk)
     if request.method == "POST":
+        if course_class.active_enrollment_count() > 0:
+            messages.error(
+                request,
+                f"Không thể xóa lớp {course_class.code} vì đang có học viên theo học. Vui lòng chuyển lớp hoặc bảo lưu trước.",
+            )
+            return redirect("catalog:class_list")
         course_class.delete()
         messages.success(request, f"Đã xóa lớp học {course_class.code}!")
         return redirect("catalog:class_list")

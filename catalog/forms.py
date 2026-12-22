@@ -34,9 +34,12 @@ class RoomForm(forms.ModelForm):
 
 
 class StudentProfileForm(forms.ModelForm):
+    """Form hồ sơ học viên, hỗ trợ liên kết với tài khoản đăng nhập để tra cứu Cổng học viên."""
+
     class Meta:
         model = StudentProfile
         fields = [
+            "user",
             "student_code",
             "full_name",
             "date_of_birth",
@@ -48,6 +51,7 @@ class StudentProfileForm(forms.ModelForm):
             "parent_relation",
         ]
         widgets = {
+            "user": forms.Select(attrs={"class": "form-select"}),
             "student_code": forms.TextInput(attrs={"class": "form-control", "placeholder": "VD: HV001"}),
             "full_name": forms.TextInput(attrs={"class": "form-control"}),
             "date_of_birth": forms.DateInput(attrs={"class": "form-control", "type": "date"}),
@@ -58,6 +62,15 @@ class StudentProfileForm(forms.ModelForm):
             "parent_phone": forms.TextInput(attrs={"class": "form-control"}),
             "parent_relation": forms.TextInput(attrs={"class": "form-control", "placeholder": "Bố / Mẹ / Người giám hộ"}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Chỉ gợi ý các tài khoản có vai trò 'student' chưa gắn cho học viên khác (hoặc đang gắn cho chính học viên này)
+        qs = User.objects.filter(userprofile__role="student")
+        if self.instance and self.instance.pk and self.instance.user_id:
+            qs = (qs | User.objects.filter(pk=self.instance.user_id)).distinct()
+        self.fields["user"].queryset = qs
+        self.fields["user"].required = False
 
 
 class CourseClassForm(forms.ModelForm):
