@@ -8,13 +8,14 @@
 </head>
 <body class="bg-light">
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
         <h2 class="mb-0">Quản lý Bảng lương Giáo viên</h2>
-    <div class="d-flex gap-2">
+        <div class="d-flex gap-2">
             <a href="{% url 'user_accounts:home' %}" class="btn btn-outline-dark">← Trang chủ</a>
             <a href="{% url 'finance:invoice_list' %}" class="btn btn-outline-primary">Quản lý Hóa đơn</a>
             <a href="{% url 'finance:dashboard' %}" class="btn btn-outline-info">Dashboard</a>
         </div>
+    </div>
 
     {% if messages %}
         {% for message in messages %}
@@ -66,7 +67,7 @@
     </div>
 
     <div class="card mb-4">
-        <div class="card-header fw-semibold">Lập / Cập nhật bảng lương theo tháng</div>
+        <div class="card-header fw-semibold">Lập / Cập nhật bảng lương theo tháng (Thủ công)</div>
         <div class="card-body">
             <form method="post" action="{% url 'finance:generate_payroll' %}" class="row g-3">
                 {% csrf_token %}
@@ -176,5 +177,6 @@
         </div>
     </div>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

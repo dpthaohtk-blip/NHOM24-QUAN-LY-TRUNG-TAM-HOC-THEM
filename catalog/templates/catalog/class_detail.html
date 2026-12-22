@@ -3,65 +3,85 @@
 <head>
   <meta charset="UTF-8">
   <title>Chi tiết lớp {{ course_class.code }}</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
-<body>
-  <a href="{% url 'catalog:class_list' %}">← Danh sách lớp học</a>
-  <h2>Lớp: {{ course_class.code }} - {{ course_class.name }}</h2>
-  <p>
-    Môn: <b>{{ course_class.subject }}</b> |
-    Phòng: <b>{{ course_class.room.name }}</b> |
-    Sĩ số đang học: <b>{{ course_class.active_enrollment_count }} / {{ course_class.room.capacity }}</b> |
-    Còn trống: <b>{{ course_class.available_seats }}</b> chỗ
-  </p>
+<body class="bg-light">
+  <div class="container py-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+      <div>
+        <a href="{% url 'catalog:class_list' %}" class="text-decoration-none fw-bold">← Danh sách lớp học</a>
+        <h3 class="mt-1 mb-0">Lớp: {{ course_class.code }} - {{ course_class.name }}</h3>
+      </div>
+      <div class="d-flex gap-2">
+        <a href="{% url 'attendance:generate_schedule' %}?class_id={{ course_class.pk }}" class="btn btn-success btn-sm">+ Sinh lịch học cho lớp này</a>
+        <a href="{% url 'catalog:class_update' course_class.pk %}" class="btn btn-warning btn-sm">Sửa lớp</a>
+      </div>
+    </div>
 
-  {% if messages %}
-    <ul>
+    <div class="card p-3 mb-4 shadow-sm">
+      <div>
+        Môn: <b>{{ course_class.subject }}</b> |
+        Phòng: <b>{{ course_class.room.name }}</b> |
+        Giáo viên: <b>{{ course_class.teacher|default:"Chưa phân công" }}</b> |
+        Học phí: <b>{{ course_class.tuition_fee|floatformat:0 }} đ</b> |
+        Sĩ số đang học: <b>{{ course_class.active_enrollment_count }} / {{ course_class.room.capacity }}</b> |
+        Còn trống: <b class="text-success">{{ course_class.available_seats }}</b> chỗ
+      </div>
+    </div>
+
+    {% if messages %}
       {% for msg in messages %}
-        <li>{{ msg }}</li>
+        <div class="alert alert-info">{{ msg }}</div>
       {% endfor %}
-    </ul>
-  {% endif %}
+    {% endif %}
 
-  <h3>Ghi danh học viên vào lớp</h3>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.non_field_errors }}
-    {{ form.as_p }}
-    <button type="submit">Ghi danh</button>
-  </form>
+    <div class="card p-4 mb-4 shadow-sm">
+      <h5>Ghi danh học viên vào lớp</h5>
+      <form method="post" class="mt-2">
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+          <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+        {% endif %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Ghi danh học viên</button>
+      </form>
+    </div>
 
-  <h3>Danh sách học viên trong lớp</h3>
-  <table border="1" cellpadding="6" cellspacing="0">
-    <thead>
-      <tr>
-        <th>Học viên</th>
-        <th>Trạng thái</th>
-        <th>Ghi chú</th>
-        <th>Thao tác</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for e in enrollments %}
-      <tr>
-        <td>{{ e.student }}</td>
-        <td>{{ e.get_status_display }}</td>
-        <td>{{ e.note|default:"-" }}</td>
-        <td>
-          {% if e.status == "active" %}
-            <a href="{% url 'catalog:enrollment_transfer' e.pk %}">Chuyển lớp</a>
-            <form method="post" action="{% url 'catalog:enrollment_reserve' e.pk %}" style="display:inline;">
-              {% csrf_token %}
-              <button type="submit">Bảo lưu</button>
-            </form>
-          {% else %}
-            -
-          {% endif %}
-        </td>
-      </tr>
-      {% empty %}
-      <tr><td colspan="4">Chưa có học viên ghi danh.</td></tr>
-      {% endfor %}
-    </tbody>
-  </table>
+    <div class="card p-4 shadow-sm">
+      <h5>Danh sách học viên trong lớp</h5>
+      <table class="table table-bordered table-hover align-middle mt-2 mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Học viên</th>
+            <th>Trạng thái</th>
+            <th>Ghi chú</th>
+            <th>Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for e in enrollments %}
+          <tr>
+            <td>{{ e.student }}</td>
+            <td>{{ e.get_status_display }}</td>
+            <td>{{ e.note|default:"-" }}</td>
+            <td>
+              {% if e.status == "active" %}
+                <a href="{% url 'catalog:enrollment_transfer' e.pk %}" class="btn btn-outline-primary btn-sm">Chuyển lớp</a>
+                <form method="post" action="{% url 'catalog:enrollment_reserve' e.pk %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-warning btn-sm">Bảo lưu</button>
+                </form>
+              {% else %}
+                -
+              {% endif %}
+            </td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="4" class="text-center text-muted">Chưa có học viên ghi danh.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
 </body>
 </html>
