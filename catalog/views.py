@@ -348,3 +348,68 @@ def class_delete_view(request, pk):
         "catalog/confirm_delete.html",
         {"object": course_class, "title": "Xóa lớp học", "back_url": "catalog:class_list"},
     )
+
+# ==================== HỒ SƠ GIÁO VIÊN (TEACHER PROFILE) ====================
+from .forms import TeacherProfileForm
+from .models import TeacherProfile
+
+
+@role_required(allowed_roles=['admin', 'staff'])
+def teacher_list(request):
+    """Danh sách hồ sơ giáo viên kèm tìm kiếm theo mã, tên hoặc chuyên môn."""
+    teachers = TeacherProfile.objects.select_related("user").all()
+    q = request.GET.get("q", "").strip()
+    if q:
+        teachers = teachers.filter(
+            Q(teacher_code__icontains=q)
+            | Q(full_name__icontains=q)
+            | Q(specialization__icontains=q)
+            | Q(phone__icontains=q)
+        )
+    return render(request, "catalog/teacher_list.html", {"teachers": teachers, "q": q})
+
+
+@role_required(allowed_roles=['admin', 'staff'])
+def teacher_create(request):
+    """Thêm mới hồ sơ giáo viên."""
+    form = TeacherProfileForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Thêm hồ sơ giáo viên thành công!")
+        return redirect("catalog:teacher_list")
+    return render(
+        request,
+        "catalog/form.html",
+        {"form": form, "title": "Thêm hồ sơ giáo viên", "back_url": "catalog:teacher_list"},
+    )
+
+
+@role_required(allowed_roles=['admin', 'staff'])
+def teacher_update(request, pk):
+    """Cập nhật thông tin chuyên môn và đơn giá lương của giáo viên."""
+    teacher = get_object_or_404(TeacherProfile, pk=pk)
+    form = TeacherProfileForm(request.POST or None, instance=teacher)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Cập nhật hồ sơ giáo viên thành công!")
+        return redirect("catalog:teacher_list")
+    return render(
+        request,
+        "catalog/form.html",
+        {"form": form, "title": "Sửa hồ sơ giáo viên", "back_url": "catalog:teacher_list"},
+    )
+
+
+@role_required(allowed_roles=['admin', 'staff'])
+def teacher_delete(request, pk):
+    """Xóa hồ sơ giáo viên."""
+    teacher = get_object_or_404(TeacherProfile, pk=pk)
+    if request.method == "POST":
+        teacher.delete()
+        messages.success(request, "Đã xóa hồ sơ giáo viên!")
+        return redirect("catalog:teacher_list")
+    return render(
+        request,
+        "catalog/confirm_delete.html",
+        {"object": teacher, "title": "Xóa hồ sơ giáo viên", "back_url": "catalog:teacher_list"},
+    )

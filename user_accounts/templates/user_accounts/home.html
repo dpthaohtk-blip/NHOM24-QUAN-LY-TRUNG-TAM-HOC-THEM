@@ -178,6 +178,10 @@
                 Quản lý học viên
             </a>
 
+            <a href="{% url 'catalog:teacher_list' %}">
+           Quản lý giáo viên
+             </a>
+
             <a href="{% url 'catalog:class_list' %}">
                 Quản lý lớp học
             </a>
@@ -219,6 +223,10 @@
             <a href="{% url 'attendance:session_list' %}">
                 Sổ điểm danh
             </a>
+
+             <a href="{% url 'finance:my_income' %}">
+                 Theo dõi thu nhập
+             </a>
 
             <a href="{% url 'attendance:score_entry' %}">
                 Nhập bảng điểm
@@ -289,10 +297,10 @@
             <div class="grid">
 
                 <a class="card"
-                   href="{% url 'catalog:student_list' %}">
-                    <h3>Quản lý học viên</h3>
-                    <p>Tra cứu và cập nhật hồ sơ học viên.</p>
-                </a>
+                   href="{% url 'catalog:teacher_list' %}">
+                    <h3>Quản lý giáo viên</h3>
+                    <p>Hồ sơ chuyên môn, bằng cấp và đơn giá dạy.</p>
+                 </a>
 
                 <a class="card"
                    href="{% url 'catalog:class_list' %}">
@@ -358,10 +366,10 @@
                     <p>Điểm danh nhanh theo từng buổi học.</p>
                 </a>
 
-                <a class="card" href="{% url 'attendance:score_entry' %}">
-                    <h3>Nhập bảng điểm</h3>
-                    <p>Nhập điểm kiểm tra định kỳ cho cả lớp.</p>
-                </a>
+                 <a class="card" href="{% url 'finance:my_income' %}">
+                     <h3>Theo dõi thu nhập</h3>
+                    <p>Xem số buổi đã dạy và lương dự kiến trong tháng.</p>
+                 </a>
 
             </div>
 

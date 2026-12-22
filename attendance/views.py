@@ -307,6 +307,14 @@ def student_portal(request):
         .order_by("-updated_at")
     )
 
+    from finance.models import Invoice
+    invoices = (
+        Invoice.objects
+        .prefetch_related("payments")
+        .filter(student_code=student.student_code)
+        .order_by("-billing_month", "-created_at")
+    )
+
     return render(
         request,
         "attendance/student_portal.html",
@@ -315,11 +323,13 @@ def student_portal(request):
             "all_students": all_students,
             "schedule_rows": schedule_rows,
             "scores": scores,
+            "invoices": invoices,
             "total_marked": total_marked,
             "attended_count": attended_count,
             "attendance_rate": attendance_rate,
         },
     )
+    
 from .forms import GenerateScheduleForm, RescheduleSessionForm
 from .schedule_service import auto_generate_sessions_for_class, reschedule_db_session
 

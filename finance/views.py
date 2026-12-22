@@ -209,15 +209,14 @@ def generate_monthly_payrolls(billing_month, teacher_records):
 
 def sync_payrolls_from_lesson_sessions(billing_month: str, default_rate: Decimal):
     """
-    Đếm số buổi dạy trong tháng của từng giáo viên từ Django model LessonSession (nếu đã có)
-    rồi gọi `generate_monthly_payrolls` để tính lương tự động.
+    Đếm số buổi dạy đã hoàn thành (COMPLETED) trong tháng của từng giáo viên,
+    ưu tiên lấy đơn giá riêng từ TeacherProfile rồi tính bảng lương tự động.
     """
     parsed = _parse_billing_month(billing_month)
     if not parsed:
         return 0, "Kỳ lương phải đúng định dạng YYYY-MM."
     year, month = parsed
 
-    # Tìm model LessonSession động để không gây ImportError khi module Lịch học chưa lên Django DB
     lesson_model = None
     for app_label in ("catalog", "lichhoc", "schedule", "attendance"):
         try:
@@ -230,7 +229,6 @@ def sync_payrolls_from_lesson_sessions(billing_month: str, default_rate: Decimal
     if lesson_model is None:
         return 0, "Chưa có bảng LessonSession trong Django DB; vui lòng nhập số buổi thủ công ở form bên dưới."
 
-        # Chỉ tổng hợp các buổi học giáo viên đã dạy & hoàn thành điểm danh (status="COMPLETED")
     rows = (
         lesson_model.objects
         .select_related("teacher")
@@ -239,20 +237,35 @@ def sync_payrolls_from_lesson_sessions(billing_month: str, default_rate: Decimal
         .annotate(sessions_taught=Count("id"))
     )
 
+    # Tra cứu hồ sơ TeacherProfile để lấy đúng mã GV, họ tên và đơn giá riêng của từng giáo viên
+    teacher_ids = [r["teacher__id"] for r in rows if r["teacher__id"]]
+    profile_by_user = {}
+    try:
+        teacher_profile_model = apps.get_model("catalog", "TeacherProfile")
+        profile_by_user = {
+            tp.user_id: tp
+            for tp in teacher_profile_model.objects.filter(user_id__in=teacher_ids)
+        }
+    except LookupError:
+        pass
+
     teacher_records = []
     for row in rows:
-        if not row["teacher__id"]:
+        tid = row["teacher__id"]
+        if not tid:
             continue
+        tp = profile_by_user.get(tid)
         full_name = f"{row['teacher__first_name']} {row['teacher__last_name']}".strip()
+        rate = tp.hourly_rate if (tp and tp.hourly_rate > 0) else default_rate
         teacher_records.append({
-            "teacher_code": f"GV{row['teacher__id']:02d}",
-            "teacher_name": full_name or row["teacher__username"],
+            "teacher_code": tp.teacher_code if tp else f"GV{tid:02d}",
+            "teacher_name": (tp.full_name if tp else full_name) or row["teacher__username"],
             "sessions_taught": row["sessions_taught"],
-            "rate_per_session": default_rate,
+            "rate_per_session": rate,
         })
 
-        if not teacher_records:
-            return 0, f"Chưa có buổi dạy nào hoàn thành (đã điểm danh) trong kỳ {billing_month}."
+    if not teacher_records:
+        return 0, f"Chưa có buổi dạy nào hoàn thành (đã điểm danh) trong kỳ {billing_month}."
 
     payrolls = generate_monthly_payrolls(billing_month, teacher_records)
     return len(payrolls), None
@@ -464,3 +477,96 @@ def finance_dashboard(request):
         "chart_payroll": chart_payroll,
     }
     return render(request, "finance/dashboard.html", context)
+
+@role_required(allowed_roles=["admin", "staff", "student"])
+def invoice_receipt(request, invoice_id):
+    """Trang biên lai / phiếu thu học phí chuẩn in ấn (HTML Print / Save PDF)."""
+    from django.http import HttpResponseForbidden
+
+    invoice = get_object_or_404(Invoice.objects.prefetch_related("payments"), pk=invoice_id)
+
+    if not request.user.is_superuser:
+        role = getattr(getattr(request.user, "userprofile", None), "role", None)
+        if role == "student":
+            student = StudentProfile.objects.filter(user=request.user).first()
+            if not student or student.student_code != invoice.student_code:
+                return HttpResponseForbidden("Bạn chỉ được xem biên lai học phí của chính mình.")
+
+    return render(
+        request,
+        "finance/invoice_receipt.html",
+        {
+            "invoice": invoice,
+            "payments": invoice.payments.select_related("collected_by").all(),
+            "printed_at": timezone.now(),
+        },
+    )
+
+
+@role_required(allowed_roles=["admin", "staff", "teacher"])
+def teacher_income_portal(request):
+    """Cổng theo dõi số buổi dạy và thu nhập dự kiến / thực lĩnh dành cho Giáo viên."""
+    from django.contrib.auth import get_user_model
+
+    User = get_user_model()
+    selected_month = request.GET.get("month", "").strip() or timezone.now().strftime("%Y-%m")
+    role = "admin" if request.user.is_superuser else getattr(getattr(request.user, "userprofile", None), "role", None)
+
+    all_teachers = None
+    target_user = request.user
+    if role in ("admin", "staff"):
+        all_teachers = User.objects.filter(userprofile__role="teacher").order_by("username")
+        tid = request.GET.get("teacher_id", "").strip()
+        if tid.isdigit():
+            target_user = all_teachers.filter(pk=int(tid)).first() or request.user
+        elif all_teachers.exists():
+            target_user = all_teachers.first()
+
+    teacher_profile = None
+    try:
+        teacher_profile = apps.get_model("catalog", "TeacherProfile").objects.filter(user=target_user).first()
+    except LookupError:
+        pass
+
+    rate_per_session = teacher_profile.hourly_rate if (teacher_profile and teacher_profile.hourly_rate > 0) else Decimal("250000")
+    teacher_code = teacher_profile.teacher_code if teacher_profile else f"GV{target_user.id:02d}"
+
+    completed_sessions = []
+    scheduled_count = 0
+    parsed = _parse_billing_month(selected_month)
+    if parsed:
+        year, month = parsed
+        try:
+            lesson_model = apps.get_model("attendance", "LessonSession")
+            month_qs = (
+                lesson_model.objects
+                .select_related("course_class", "room")
+                .filter(teacher=target_user, lesson_date__year=year, lesson_date__month=month)
+                .order_by("lesson_date", "start_time")
+            )
+            completed_sessions = list(month_qs.filter(status="COMPLETED"))
+            scheduled_count = month_qs.filter(status="SCHEDULED").count()
+        except LookupError:
+            pass
+
+    completed_count = len(completed_sessions)
+    estimated_income = Decimal(completed_count) * rate_per_session
+    payrolls = TeacherPayroll.objects.filter(teacher_code=teacher_code).order_by("-billing_month")
+
+    return render(
+        request,
+        "finance/teacher_income.html",
+        {
+            "target_user": target_user,
+            "teacher_profile": teacher_profile,
+            "teacher_code": teacher_code,
+            "all_teachers": all_teachers,
+            "selected_month": selected_month,
+            "rate_per_session": rate_per_session,
+            "completed_sessions": completed_sessions,
+            "completed_count": completed_count,
+            "scheduled_count": scheduled_count,
+            "estimated_income": estimated_income,
+            "payrolls": payrolls,
+        },
+    )

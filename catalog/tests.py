@@ -196,3 +196,32 @@ class CourseClassEnrollmentTests(StaffTests):
         self.assertTrue(form.is_valid(), form.errors)
         profile = form.save()
         self.assertEqual(profile.user, student_user)
+
+class TeacherProfileTests(StaffTests):
+    """Kiểm thử CRUD Hồ sơ Giáo viên (TeacherProfile)."""
+
+    def test_teacher_profile_crud(self):
+        from .models import TeacherProfile
+
+        teacher_user = get_user_model().objects.create_user(username="gv_toan_01", password="Password123!")
+        teacher_user.userprofile.role = "teacher"
+        teacher_user.userprofile.save()
+
+        payload = {
+            "user": teacher_user.pk,
+            "teacher_code": "GV101",
+            "full_name": "Nguyễn Hoàng Minh",
+            "phone": "0912345678",
+            "specialization": "Toán Luyện thi ĐH",
+            "degree": "Thạc sĩ",
+            "hourly_rate": "350000",
+            "bio": "10 năm kinh nghiệm",
+            "is_active": "on",
+        }
+        resp = self.client.post(reverse("catalog:teacher_create"), payload)
+        self.assertRedirects(resp, reverse("catalog:teacher_list"))
+        tp = TeacherProfile.objects.get(teacher_code="GV101")
+        self.assertEqual(tp.hourly_rate, 350000)
+
+        list_resp = self.client.get(reverse("catalog:teacher_list"), {"q": "Luyện thi"})
+        self.assertContains(list_resp, "Nguyễn Hoàng Minh")
