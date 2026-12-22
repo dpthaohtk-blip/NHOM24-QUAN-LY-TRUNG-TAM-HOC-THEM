@@ -5,17 +5,18 @@
   <title>Điểm danh - {{ session.course_class.code }}</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 24px; background: #f0f5fb; color: #21354d; }
-    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(18,59,112,.08); max-width: 960px; margin: auto; }
+    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(18,59,112,.08); max-width: 1020px; margin: auto; }
     a.back { color: #1756a9; text-decoration: none; font-weight: bold; }
     table { width: 100%; border-collapse: collapse; margin-top: 14px; }
     th, td { border: 1px solid #dbe5f0; padding: 10px; text-align: left; }
     th { background: #eaf1fb; }
-    input[type="text"] { width: 95%; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 5px; }
+    input[type="text"] { width: 100%; padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 5px; box-sizing: border-box; }
+    .topic-box { background: #f8fbff; border: 1px solid #dbe5f0; padding: 12px 14px; border-radius: 8px; margin-bottom: 12px; }
     .btn-save { margin-top: 16px; padding: 10px 20px; background: #16a34a; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; }
     .msg { padding: 10px 14px; border-radius: 6px; margin: 12px 0; background: #dcfce7; color: #166534; }
     .msg.warning { background: #fef3c7; color: #92400e; }
     .msg.error { background: #fee2e2; color: #991b1b; }
-    label.opt { margin-right: 12px; cursor: pointer; }
+    label.opt { margin-right: 11px; cursor: pointer; white-space: nowrap; display: inline-block; }
   </style>
 </head>
 <body>
@@ -36,13 +37,18 @@
 
     <form method="post">
       {% csrf_token %}
+      <div class="topic-box">
+        <label style="font-weight:bold; display:block; margin-bottom:6px;">Nội dung bài giảng &amp; Bài tập về nhà:</label>
+        <input type="text" name="lesson_topic" value="{{ session.lesson_topic }}" placeholder="VD: Chương 2 - Hàm số bậc hai | BTVN: Bài 1-5 trang 42">
+      </div>
+
       <table>
         <thead>
           <tr>
             <th>Mã HV</th>
             <th>Học viên</th>
-            <th>Trạng thái</th>
-            <th>Ghi chú</th>
+            <th>Trạng thái điểm danh</th>
+            <th>Nhận xét / Ghi chú</th>
           </tr>
         </thead>
         <tbody>
@@ -65,7 +71,7 @@
                 <input type="text"
                        name="note_{{ row.student.id }}"
                        value="{{ row.note }}"
-                       placeholder="Ghi chú...">
+                       placeholder="Nhận xét buổi học...">
               </td>
             </tr>
           {% empty %}
@@ -74,7 +80,7 @@
         </tbody>
       </table>
       {% if rows %}
-        <button class="btn-save" type="submit">Lưu điểm danh</button>
+        <button class="btn-save" type="submit">Lưu điểm danh &amp; Nội dung buổi học</button>
       {% endif %}
     </form>
   </div>

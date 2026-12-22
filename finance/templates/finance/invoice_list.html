@@ -8,20 +8,23 @@
 </head>
 <body class="bg-light">
 <div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
         <h2 class="mb-0">Quản lý Hóa đơn Học phí</h2>
-        <a href="{% url 'user_accounts:home' %}" class="btn btn-outline-dark">← Trang chủ</a>
+        <div class="d-flex gap-2">
+            <a href="{% url 'finance:export_invoices_csv' %}?month={{ month_filter }}&amp;status={{ status_filter }}&amp;class_name={{ class_filter }}" class="btn btn-success">⬇ Xuất Excel (CSV)</a>
+            <a href="{% url 'user_accounts:home' %}" class="btn btn-outline-dark">← Trang chủ</a>
+        </div>
     </div>
 
     {% if messages %}
         {% for message in messages %}
-                        <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
+                {{ message }}
                 <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
             </div>
         {% endfor %}
     {% endif %}
 
-    <!-- Thẻ tổng hợp nhanh -->
     <div class="row g-3 mb-4">
         <div class="col-md-4">
             <div class="card border-primary">
@@ -49,7 +52,6 @@
         </div>
     </div>
 
-    <!-- Form sinh hóa đơn tự động theo tháng -->
     <div class="card mb-4">
         <div class="card-header fw-bold">Sinh hóa đơn học phí tự động theo tháng</div>
         <div class="card-body">
@@ -74,7 +76,6 @@
         </div>
     </div>
 
-    <!-- Bộ lọc danh sách -->
     <form method="get" class="row g-2 mb-3 align-items-end">
         <div class="col-md-3">
             <label class="form-label" for="class-filter">Lớp học</label>
@@ -107,7 +108,6 @@
         </div>
     </form>
 
-    <!-- Bảng danh sách hóa đơn -->
     <div class="card">
         <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle mb-0 bg-white">
@@ -147,7 +147,7 @@
                                 <span class="badge bg-secondary">Chưa thanh toán</span>
                             {% endif %}
                         </td>
-                                                <td>
+                        <td>
                             <div class="d-flex gap-1 align-items-center flex-wrap">
                                 {% if inv.status != 'PAID' %}
                                 <form method="post" action="{% url 'finance:record_payment' inv.id %}" class="d-flex gap-1">
@@ -165,6 +165,7 @@
                                 <a href="{% url 'finance:invoice_receipt' inv.id %}" class="btn btn-sm btn-outline-dark">In biên lai</a>
                             </div>
                         </td>
+                    </tr>
                 {% empty %}
                     <tr>
                         <td colspan="10" class="text-center py-4 text-muted">

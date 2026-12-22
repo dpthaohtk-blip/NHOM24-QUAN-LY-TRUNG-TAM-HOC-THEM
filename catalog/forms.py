@@ -149,14 +149,15 @@ class CourseClassForm(forms.ModelForm):
 
 
 class EnrollmentForm(forms.ModelForm):
-    """Form ghi danh học viên vào lớp kèm kiểm tra sức chứa phòng học."""
+    """Form ghi danh học viên vào lớp kèm kiểm tra sức chứa phòng học và % miễn giảm học phí."""
 
     class Meta:
         model = Enrollment
-        fields = ["student", "status", "note"]
+        fields = ["student", "status", "discount_percent", "note"]
         widgets = {
             "student": forms.Select(attrs={"class": "form-select"}),
             "status": forms.Select(attrs={"class": "form-select"}),
+            "discount_percent": forms.NumberInput(attrs={"class": "form-control", "min": 0, "max": 100}),
             "note": forms.Textarea(attrs={"class": "form-control", "rows": 2}),
         }
 
@@ -164,6 +165,10 @@ class EnrollmentForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.course_class = course_class
         self.fields["student"].queryset = StudentProfile.objects.all()
+        self.fields["discount_percent"].required = False
+
+    def clean_discount_percent(self):
+        return self.cleaned_data.get("discount_percent") or 0
 
     def clean(self):
         cleaned_data = super().clean()

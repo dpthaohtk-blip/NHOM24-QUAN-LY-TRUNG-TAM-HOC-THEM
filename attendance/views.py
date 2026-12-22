@@ -52,21 +52,18 @@ def session_list(request):
         },
     )
 
-
 @role_required(allowed_roles=["admin", "staff", "teacher"])
 def mark_attendance(request, session_id):
-    """Trang điểm danh nhanh theo từng buổi học (Có mặt / Vắng / Đi muộn + ghi chú)."""
+    """Trang điểm danh nhanh theo từng buổi học (Có mặt / Vắng có phép / Vắng không phép / Đi muộn) + Nội dung bài giảng."""
     session = get_object_or_404(
         LessonSession.objects.select_related("course_class", "room", "teacher"),
         pk=session_id,
     )
     role = _get_user_role(request.user)
 
-    # Ngăn giáo viên này điểm danh nhầm buổi học của giáo viên khác
     if role == "teacher" and session.teacher_id != request.user.id:
         return HttpResponseForbidden("Bạn không phụ trách buổi học này.")
 
-    # Chỉ lấy học viên đang ghi danh hoạt động (status='active') trong lớp
     enrollments = (
         Enrollment.objects
         .select_related("student")
@@ -81,14 +78,13 @@ def mark_attendance(request, session_id):
             return redirect("attendance:mark_attendance", session_id=session.id)
 
         saved_count = 0
-        # Dùng transaction.atomic để đảm bảo lưu toàn bộ danh sách an toàn
+        lesson_topic = request.POST.get("lesson_topic", "").strip()
         with transaction.atomic():
             for enrollment in enrollments:
                 student = enrollment.student
                 status = request.POST.get(f"status_{student.id}", "present").strip()
                 note = request.POST.get(f"note_{student.id}", "").strip()
 
-                # Bảo vệ nếu request gửi giá trị status không hợp lệ
                 if status not in valid_statuses:
                     status = "present"
 
@@ -103,27 +99,29 @@ def mark_attendance(request, session_id):
                 )
                 saved_count += 1
 
-            # Chỉ đánh dấu COMPLETED khi đã lưu ít nhất 1 học viên
+            session.lesson_topic = lesson_topic
             if saved_count > 0 and session.status == "SCHEDULED":
                 session.status = "COMPLETED"
-                session.save(update_fields=["status", "updated_at"])
+            session.save(update_fields=["lesson_topic", "status", "updated_at"])
 
-        messages.success(request, f"Đã lưu điểm danh cho {saved_count} học viên.")
+        messages.success(request, f"Đã lưu điểm danh và nội dung buổi học cho {saved_count} học viên.")
         return redirect("attendance:mark_attendance", session_id=session.id)
 
-    # Nạp bản ghi điểm danh đã lưu (nếu mở lại để sửa)
     existing = {
         att.student_id: att
         for att in Attendance.objects.filter(session=session)
     }
-    rows = [
-        {
+    rows = []
+    for enrollment in enrollments:
+        att = existing.get(enrollment.student_id)
+        cur_status = att.status if att else "present"
+        if cur_status == "absent":
+            cur_status = "absent_unexcused"
+        rows.append({
             "student": enrollment.student,
-            "status": existing[enrollment.student_id].status if enrollment.student_id in existing else "present",
-            "note": existing[enrollment.student_id].note if enrollment.student_id in existing else "",
-        }
-        for enrollment in enrollments
-    ]
+            "status": cur_status,
+            "note": att.note if att else "",
+        })
 
     return render(
         request,
@@ -131,7 +129,7 @@ def mark_attendance(request, session_id):
         {
             "session": session,
             "rows": rows,
-            "status_choices": Attendance.STATUS_CHOICES,
+            "status_choices": Attendance.UI_STATUS_CHOICES,
         },
     )
 

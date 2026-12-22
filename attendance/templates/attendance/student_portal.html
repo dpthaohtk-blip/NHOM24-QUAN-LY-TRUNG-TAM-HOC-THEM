@@ -5,7 +5,7 @@
   <title>Cổng thông tin học viên</title>
   <style>
     body { font-family: Arial, sans-serif; margin: 24px; background: #f0f5fb; color: #21354d; }
-    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(18,59,112,.08); max-width: 1000px; margin: auto; }
+    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(18,59,112,.08); max-width: 1080px; margin: auto; }
     a.back { color: #1756a9; text-decoration: none; font-weight: bold; }
     .stat { display: inline-block; background: #eaf1fb; padding: 12px 18px; border-radius: 8px; margin: 12px 0; font-size: 16px; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 22px; }
@@ -44,10 +44,10 @@
         ({{ attended_count }} / {{ total_marked }} buổi đã điểm danh)
       </div>
 
-      <h3>Thời khóa biểu cá nhân</h3>
+      <h3>Thời khóa biểu &amp; Nội dung bài học</h3>
       <table>
         <thead>
-          <tr><th>Lớp</th><th>Ngày học</th><th>Khung giờ</th><th>Phòng</th><th>Điểm danh</th><th>Ghi chú</th></tr>
+          <tr><th>Lớp</th><th>Ngày học</th><th>Khung giờ</th><th>Phòng</th><th>Bài giảng / BTVN</th><th>Điểm danh</th><th>Nhận xét GV</th></tr>
         </thead>
         <tbody>
           {% for row in schedule_rows %}
@@ -56,6 +56,7 @@
               <td>{{ row.session.lesson_date|date:"d/m/Y" }}</td>
               <td>{{ row.session.start_time|time:"H:i" }} - {{ row.session.end_time|time:"H:i" }}</td>
               <td>{{ row.session.room.name }}</td>
+              <td>{{ row.session.lesson_topic|default:"-" }}</td>
               <td>
                 {% if row.attendance %}
                   {{ row.attendance.get_status_display }}
@@ -66,7 +67,7 @@
               <td>{{ row.attendance.note|default:"-" }}</td>
             </tr>
           {% empty %}
-            <tr><td colspan="6">Chưa có buổi học nào cho các lớp đang ghi danh.</td></tr>
+            <tr><td colspan="7">Chưa có buổi học nào cho các lớp đang ghi danh.</td></tr>
           {% endfor %}
         </tbody>
       </table>
