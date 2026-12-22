@@ -147,22 +147,24 @@
                                 <span class="badge bg-secondary">Chưa thanh toán</span>
                             {% endif %}
                         </td>
-                        <td>
-                            {% if inv.status != 'PAID' %}
-                            <form method="post" action="{% url 'finance:record_payment' inv.id %}" class="d-flex gap-1">
-                                {% csrf_token %}
-                                <input type="number" name="amount" value="{{ inv.remaining_amount }}" min="1" class="form-control form-control-sm" style="width: 110px;" required>
-                                <select name="payment_method" class="form-select form-select-sm" style="width: 115px;">
-                                    <option value="CASH">Tiền mặt</option>
-                                    <option value="TRANSFER">Chuyển khoản</option>
-                                </select>
-                                <button type="submit" class="btn btn-sm btn-success">Thu</button>
-                            </form>
-                            {% else %}
-                                <span class="text-success fw-semibold">Hoàn tất</span>
-                            {% endif %}
+                                                <td>
+                            <div class="d-flex gap-1 align-items-center flex-wrap">
+                                {% if inv.status != 'PAID' %}
+                                <form method="post" action="{% url 'finance:record_payment' inv.id %}" class="d-flex gap-1">
+                                    {% csrf_token %}
+                                    <input type="number" name="amount" value="{{ inv.remaining_amount }}" min="1" class="form-control form-control-sm" style="width: 110px;" required>
+                                    <select name="payment_method" class="form-select form-select-sm" style="width: 115px;">
+                                        <option value="CASH">Tiền mặt</option>
+                                        <option value="TRANSFER">Chuyển khoản</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-success">Thu</button>
+                                </form>
+                                {% else %}
+                                    <span class="text-success fw-semibold me-1">Hoàn tất</span>
+                                {% endif %}
+                                <a href="{% url 'finance:invoice_receipt' inv.id %}" class="btn btn-sm btn-outline-dark">In biên lai</a>
+                            </div>
                         </td>
-                    </tr>
                 {% empty %}
                     <tr>
                         <td colspan="10" class="text-center py-4 text-muted">

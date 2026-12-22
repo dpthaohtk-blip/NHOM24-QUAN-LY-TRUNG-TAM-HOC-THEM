@@ -2,7 +2,7 @@ from django import forms
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 
-from .models import CourseClass, Enrollment, Room, StudentProfile, Subject
+from .models import CourseClass, Enrollment, Room, StudentProfile, Subject, TeacherProfile
 
 User = get_user_model()
 
@@ -65,8 +65,44 @@ class StudentProfileForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Chỉ gợi ý các tài khoản có vai trò 'student' chưa gắn cho học viên khác (hoặc đang gắn cho chính học viên này)
         qs = User.objects.filter(userprofile__role="student")
+        if self.instance and self.instance.pk and self.instance.user_id:
+            qs = (qs | User.objects.filter(pk=self.instance.user_id)).distinct()
+        self.fields["user"].queryset = qs
+        self.fields["user"].required = False
+
+
+class TeacherProfileForm(forms.ModelForm):
+    """Form quản lý hồ sơ Giáo viên, liên kết tài khoản vai trò teacher và cấu hình đơn giá dạy."""
+
+    class Meta:
+        model = TeacherProfile
+        fields = [
+            "user",
+            "teacher_code",
+            "full_name",
+            "phone",
+            "specialization",
+            "degree",
+            "hourly_rate",
+            "bio",
+            "is_active",
+        ]
+        widgets = {
+            "user": forms.Select(attrs={"class": "form-select"}),
+            "teacher_code": forms.TextInput(attrs={"class": "form-control", "placeholder": "VD: GV01"}),
+            "full_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "VD: Nguyễn Văn Minh"}),
+            "phone": forms.TextInput(attrs={"class": "form-control"}),
+            "specialization": forms.TextInput(attrs={"class": "form-control", "placeholder": "VD: Toán THPT, IELTS..."}),
+            "degree": forms.TextInput(attrs={"class": "form-control", "placeholder": "VD: Thạc sĩ Sư phạm Toán"}),
+            "hourly_rate": forms.NumberInput(attrs={"class": "form-control", "min": 0, "step": 10000}),
+            "bio": forms.Textarea(attrs={"class": "form-control", "rows": 3}),
+            "is_active": forms.CheckboxInput(attrs={"class": "form-check-input"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        qs = User.objects.filter(userprofile__role="teacher")
         if self.instance and self.instance.pk and self.instance.user_id:
             qs = (qs | User.objects.filter(pk=self.instance.user_id)).distinct()
         self.fields["user"].queryset = qs

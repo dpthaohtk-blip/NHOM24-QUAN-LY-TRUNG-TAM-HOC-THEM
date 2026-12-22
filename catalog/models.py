@@ -284,3 +284,63 @@ class Enrollment(models.Model):
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
+
+class TeacherProfile(models.Model):
+    """Hồ sơ nhân sự Giáo viên: lưu chuyên môn, bằng cấp và đơn giá thù lao mỗi buổi dạy."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="teacher_profile",
+        verbose_name="Tài khoản đăng nhập",
+    )
+    teacher_code = models.CharField(
+        max_length=20,
+        unique=True,
+        verbose_name="Mã giáo viên",
+    )
+    full_name = models.CharField(
+        max_length=150,
+        verbose_name="Họ và tên giáo viên",
+    )
+    phone = models.CharField(
+        max_length=15,
+        blank=True,
+        verbose_name="Số điện thoại",
+    )
+    specialization = models.CharField(
+        max_length=150,
+        verbose_name="Chuyên môn giảng dạy",
+    )
+    degree = models.CharField(
+        max_length=150,
+        blank=True,
+        verbose_name="Bằng cấp / Học vị",
+    )
+    hourly_rate = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        default=250000,
+        validators=[MinValueValidator(0)],
+        verbose_name="Đơn giá lương / buổi (VNĐ)",
+    )
+    bio = models.TextField(
+        blank=True,
+        verbose_name="Tiểu sử / Ghi chú",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="Đang giảng dạy",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Hồ sơ giáo viên"
+        verbose_name_plural = "Danh sách giáo viên"
+        ordering = ["teacher_code"]
+
+    def __str__(self):
+        return f"{self.teacher_code} - {self.full_name} ({self.specialization})"

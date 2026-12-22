@@ -183,3 +183,75 @@ class FinanceModuleTests(TestCase):
         payroll = TeacherPayroll.objects.get(billing_month="2026-12")
         self.assertEqual(payroll.sessions_taught, 1)
         self.assertEqual(payroll.total_salary, Decimal("300000.00"))
+
+class TeacherIncomeAndReceiptTests(TestCase):
+    """Kiểm thử đơn giá lương riêng từ TeacherProfile, trang Thu nhập GV, Biên lai và Học phí Cổng HV."""
+
+    def setUp(self):
+        from catalog.models import TeacherProfile
+
+        self.teacher_user = User.objects.create_user(username="gv_income", password="Password123!")
+        self.teacher_user.userprofile.role = "teacher"
+        self.teacher_user.userprofile.save()
+        self.tp = TeacherProfile.objects.create(
+            user=self.teacher_user,
+            teacher_code="GV99",
+            full_name="Thầy Khải",
+            specialization="Vật lý",
+            hourly_rate=Decimal("400000"),
+        )
+
+        self.student_user = User.objects.create_user(username="hv_receipt", password="Password123!")
+        self.other_student = User.objects.create_user(username="hv_other", password="Password123!")
+        self.student = StudentProfile.objects.create(
+            user=self.student_user,
+            student_code="HV888",
+            full_name="Lê Bảo Ngọc",
+            parent_name="Lê Văn Nam",
+            parent_phone="0908888888",
+        )
+        self.invoice = Invoice.objects.create(
+            invoice_code="HD-202612-888",
+            student_name="Lê Bảo Ngọc",
+            student_code="HV888",
+            class_name="Lý 12",
+            billing_month="2026-12",
+            tuition_fee=Decimal("900000"),
+            due_date=date(2026, 12, 25),
+        )
+
+    def test_teacher_income_portal_uses_teacher_profile_rate(self):
+        from datetime import time
+        from attendance.models import LessonSession
+
+        subj = Subject.objects.create(code="LY12", name="Lý 12")
+        room = Room.objects.create(name="P401", capacity=25)
+        cls = CourseClass.objects.create(code="LY12A", name="Lý 12A", subject=subj, room=room, teacher=self.teacher_user)
+        LessonSession.objects.create(
+            course_class=cls,
+            lesson_date=date(2026, 12, 10),
+            start_time=time(18, 0),
+            end_time=time(19, 30),
+            room=room,
+            teacher=self.teacher_user,
+            status="COMPLETED",
+        )
+
+        self.client.force_login(self.teacher_user)
+        resp = self.client.get(reverse("finance:my_income"), {"month": "2026-12"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.context["completed_count"], 1)
+        self.assertEqual(resp.context["estimated_income"], Decimal("400000"))
+
+    def test_receipt_permissions_and_student_portal_invoices(self):
+        self.client.force_login(self.student_user)
+        receipt_resp = self.client.get(reverse("finance:invoice_receipt", args=[self.invoice.id]))
+        self.assertEqual(receipt_resp.status_code, 200)
+        self.assertContains(receipt_resp, "HD-202612-888")
+
+        portal_resp = self.client.get(reverse("attendance:student_portal"))
+        self.assertContains(portal_resp, "HD-202612-888")
+
+        self.client.force_login(self.other_student)
+        denied_resp = self.client.get(reverse("finance:invoice_receipt", args=[self.invoice.id]))
+        self.assertEqual(denied_resp.status_code, 403)

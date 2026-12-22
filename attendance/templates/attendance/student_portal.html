@@ -89,6 +89,30 @@
           {% endfor %}
         </tbody>
       </table>
+
+      <h3>Học phí &amp; Lịch sử đóng tiền</h3>
+      <table>
+        <thead>
+          <tr><th>Mã HĐ</th><th>Lớp học</th><th>Kỳ thu</th><th>Phải đóng</th><th>Đã đóng</th><th>Còn nợ</th><th>Hạn đóng</th><th>Trạng thái</th><th>Biên lai</th></tr>
+        </thead>
+        <tbody>
+          {% for inv in invoices %}
+            <tr>
+              <td><b>{{ inv.invoice_code }}</b></td>
+              <td>{{ inv.class_name }}</td>
+              <td>{{ inv.billing_month }}</td>
+              <td>{{ inv.total_amount|floatformat:0 }} đ</td>
+              <td style="color:#15803d;">{{ inv.paid_amount|floatformat:0 }} đ</td>
+              <td style="color:#b91c1c; font-weight:bold;">{{ inv.remaining_amount|floatformat:0 }} đ</td>
+              <td>{{ inv.due_date|date:"d/m/Y" }}</td>
+              <td>{{ inv.get_status_display }}</td>
+              <td><a href="{% url 'finance:invoice_receipt' inv.id %}">Xem / In</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="9">Chưa có hóa đơn học phí nào.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
     {% endif %}
   </div>
 </body>
