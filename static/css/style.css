@@ -1170,3 +1170,164 @@ textarea:focus {
     }
 
 }
+
+/* =========================
+   20. QUAN LY LICH HOC
+========================= */
+
+.main-content {
+    min-width: 0;
+}
+
+.schedule-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 18px;
+}
+
+.schedule-table {
+    min-width: 1200px;
+}
+
+.schedule-class-name {
+    color: #1e3a5f;
+    font-weight: 600;
+    margin-top: 7px;
+}
+
+.schedule-date {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    white-space: nowrap;
+    color: #475569;
+}
+
+.schedule-date i {
+    color: #2563eb;
+}
+
+.schedule-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #eff6ff;
+    color: #1d4ed8;
+    padding: 7px 10px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.schedule-pending {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.attendance-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #2563eb;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+
+/* BIEU MAU LICH HOC */
+
+.schedule-form input[type="date"],
+.schedule-form input[type="time"],
+.schedule-form select {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.schedule-form input[type="checkbox"],
+.schedule-form input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    margin-right: 6px;
+    accent-color: #2563eb;
+    vertical-align: middle;
+}
+
+.schedule-form label:has(input[type="checkbox"]),
+.schedule-form label:has(input[type="radio"]) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 500;
+    margin: 6px 12px 6px 0;
+}
+
+.schedule-form ul:not(.errorlist) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+}
+
+
+/* THONG BAO SINH LICH */
+
+.schedule-alert {
+    padding: 16px 20px;
+    border-radius: 10px;
+    margin-bottom: 18px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+}
+
+.schedule-alert-success {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #bbf7d0;
+}
+
+.schedule-alert-error {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
+}
+
+.schedule-alert i {
+    margin-right: 7px;
+}
+
+.schedule-alert ul {
+    display: block;
+    padding-left: 22px;
+    margin: 10px 0 0;
+    list-style: disc;
+}
+
+.schedule-alert li {
+    margin-bottom: 5px;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    .schedule-toolbar {
+        grid-template-columns: 1fr;
+    }
+
+    .schedule-toolbar .btn {
+        justify-content: center;
+    }
+
+    .schedule-alert {
+        padding: 12px 15px;
+    }
+
+}
