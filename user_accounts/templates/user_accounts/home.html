@@ -242,6 +242,14 @@
 
         {% endif %}
 
+        {% if role == 'student' %}
+
+            <a href="{% url 'finance:my_invoices' %}">
+                Học phí của tôi
+            </a>
+
+        {% endif %}
+
     </aside>
 
     <main class="main">
@@ -391,6 +399,11 @@
                 <a class="card" href="{% url 'attendance:student_portal' %}">
                     <h3>Thời khóa biểu &amp; Điểm số</h3>
                     <p>Xem lịch học, điểm kiểm tra và tỷ lệ chuyên cần.</p>
+                </a>
+
+                <a class="card" href="{% url 'finance:my_invoices' %}">
+                    <h3>Học phí của tôi</h3>
+                    <p>Theo dõi hóa đơn học phí, công nợ và lịch sử đóng tiền.</p>
                 </a>
 
             </div>
