@@ -1,29 +1,147 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <title>Chuyển lớp học viên</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-  <div class="container py-4" style="max-width: 640px;">
-    <h3>Chuyển lớp cho: {{ enrollment.student }}</h3>
-    <p>Lớp hiện tại: <b>{{ enrollment.course_class }}</b></p>
 
-    {% if messages %}
-      {% for msg in messages %}
-        <div class="alert alert-warning">{{ msg }}</div>
-      {% endfor %}
-    {% endif %}
+{% extends 'base.html' %}
 
-    <form method="post" class="card p-4 shadow-sm">
-      {% csrf_token %}
-      {{ form.as_p }}
-      <div class="d-flex gap-2 mt-2">
-        <button type="submit" class="btn btn-primary">Xác nhận chuyển lớp</button>
-        <a href="{% url 'catalog:class_detail' enrollment.course_class.pk %}" class="btn btn-secondary">Hủy</a>
-      </div>
+{% block title %}
+Chuyển lớp học viên
+{% endblock %}
+
+{% block content %}
+
+<section class="welcome-banner page-banner">
+
+    <div>
+        <h1>Chuyển lớp học viên</h1>
+        <p>Thay đổi lớp học hiện tại của học viên trong trung tâm.</p>
+    </div>
+
+    <i class="fa-solid fa-right-left banner-icon"></i>
+
+</section>
+
+
+<!-- THONG TIN HOC VIEN -->
+
+<div class="card">
+
+    <h2 class="section-title">
+        <i class="fa-solid fa-circle-info"></i>
+        Thông tin học viên
+    </h2>
+
+    <div class="transfer-info-grid">
+
+        <div class="class-info-item">
+
+            <i class="fa-solid fa-user-graduate"></i>
+
+            <div>
+                <p>Học viên</p>
+                <strong>{{ enrollment.student }}</strong>
+            </div>
+
+        </div>
+
+        <div class="class-info-item">
+
+            <i class="fa-solid fa-school"></i>
+
+            <div>
+                <p>Lớp hiện tại</p>
+                <strong>{{ enrollment.course_class }}</strong>
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- BIEU MAU CHUYEN LOP -->
+
+<div class="card">
+
+    <h2 class="section-title">
+        <i class="fa-solid fa-right-left"></i>
+        Thông tin chuyển lớp
+    </h2>
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+            <div class="field-error">
+                {{ form.non_field_errors }}
+            </div>
+        {% endif %}
+
+        {% for hidden in form.hidden_fields %}
+            {{ hidden }}
+            {% if hidden.errors %}
+                <div class="field-error">
+                    {{ hidden.errors }}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <div class="form-grid">
+
+            {% for field in form.visible_fields %}
+
+                <div class="form-group">
+
+                    <label for="{{ field.id_for_label }}">
+
+                        {{ field.label }}
+
+                        {% if field.field.required %}
+                            <span class="required-mark">*</span>
+                        {% endif %}
+
+                    </label>
+
+                    {{ field }}
+
+                    {% if field.help_text %}
+                        <div class="help-text">
+                            {{ field.help_text }}
+                        </div>
+                    {% endif %}
+
+                    {% if field.errors %}
+                        <div class="field-error">
+                            {{ field.errors }}
+                        </div>
+                    {% endif %}
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="form-actions">
+
+            <a href="{% url 'catalog:class_detail' enrollment.course_class.pk %}"
+               class="btn btn-secondary">
+
+                <i class="fa-solid fa-arrow-left"></i>
+                Hủy
+
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+
+                <i class="fa-solid fa-right-left"></i>
+                Xác nhận chuyển lớp
+
+            </button>
+
+        </div>
+
     </form>
-  </div>
-</body>
-</html>
+
+</div>
+
+{% endblock %}
