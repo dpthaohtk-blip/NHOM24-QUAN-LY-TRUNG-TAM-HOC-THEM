@@ -24,4 +24,9 @@ urlpatterns = [
 
     path('dashboard/', views.finance_dashboard,
          name='dashboard'),
+    path('dashboard/', views.finance_dashboard,
+         name='dashboard'),
+
+    path('my-invoices/', views.my_invoices,
+         name='my_invoices'),
 ]
