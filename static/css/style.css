@@ -2067,3 +2067,537 @@ textarea:focus {
     }
 
 }
+
+/* =========================
+   29. TRANG DANG NHAP
+========================= */
+
+.login-page {
+    margin: 0;
+    min-height: 100vh;
+    padding: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(
+        135deg,
+        #dbeafe,
+        #eff6ff,
+        #bfdbfe
+    );
+    font-family: Arial, sans-serif;
+    box-sizing: border-box;
+}
+
+.login-layout {
+    width: 100%;
+    max-width: 1100px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #ffffff;
+    border-radius: 25px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(37, 99, 235, 0.15);
+}
+
+.login-intro {
+    padding: 45px;
+    background: linear-gradient(
+        145deg,
+        #dbeafe,
+        #bfdbfe,
+        #93c5fd
+    );
+    color: #1e40af;
+}
+
+.login-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.login-brand i {
+    font-size: 32px;
+}
+
+.login-illustration {
+    width: 200px;
+    height: 200px;
+    margin: 35px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, 0.45);
+    border-radius: 50%;
+    color: #2563eb;
+}
+
+.login-illustration i {
+    font-size: 100px;
+}
+
+.login-intro h1 {
+    font-size: 32px;
+    line-height: 1.4;
+    margin-bottom: 18px;
+    color: #1e3a8a;
+}
+
+.login-intro p {
+    font-size: 15px;
+    line-height: 1.8;
+    color: #475569;
+}
+
+.login-features {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin-top: 30px;
+}
+
+.login-features div {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.login-features i {
+    width: 24px;
+    font-size: 19px;
+    color: #2563eb;
+}
+
+.login-panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 45px;
+}
+
+.login-form-container {
+    width: 100%;
+    max-width: 390px;
+}
+
+.login-logo {
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 25px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #dbeafe;
+    color: #2563eb;
+    border-radius: 20px;
+    font-size: 38px;
+}
+
+.login-form-container h2 {
+    font-size: 28px;
+    text-align: center;
+    color: #1e3a8a;
+    margin-bottom: 10px;
+}
+
+.login-subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    margin-bottom: 35px;
+}
+
+.login-form-group {
+    margin-bottom: 24px;
+}
+
+.login-form-group label {
+    display: block;
+    margin-bottom: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #334155;
+}
+
+.login-input-wrap {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.login-input-wrap > i {
+    color: #94a3b8;
+}
+
+.login-input-wrap input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    padding: 15px 0;
+    border: none;
+    background: transparent;
+    outline: none;
+    box-shadow: none;
+    font-size: 15px;
+    color: #334155;
+}
+
+.login-input-wrap input:focus {
+    outline: none;
+    box-shadow: none;
+}
+
+.login-input-wrap:focus-within {
+    border-color: #60a5fa;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px #dbeafe;
+}
+
+.toggle-password {
+    border: none;
+    background: transparent;
+    color: #64748b;
+    padding: 5px;
+    cursor: pointer;
+    font-size: 16px;
+}
+
+.login-submit {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 10px;
+    background: #2563eb;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.login-submit:hover {
+    background: #1d4ed8;
+    box-shadow: 0 5px 15px rgba(37, 99, 235, 0.2);
+}
+
+.login-submit i {
+    margin-right: 8px;
+}
+
+.login-error,
+.login-form-group .errorlist {
+    padding: 12px 18px;
+    margin-bottom: 18px;
+    background: #fee2e2;
+    color: #b91c1c;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.login-error ul,
+.login-form-group .errorlist {
+    list-style: none;
+    margin-top: 8px;
+}
+
+.login-security {
+    margin-top: 25px;
+    text-align: center;
+    font-size: 12px;
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.login-security i {
+    color: #2563eb;
+    margin-right: 5px;
+}
+
+.login-footer {
+    margin-top: 25px;
+    padding-top: 20px;
+    border-top: 1px solid #e2e8f0;
+    text-align: center;
+    color: #94a3b8;
+    font-size: 12px;
+}
+
+
+/* =========================
+   30. QUAN LY TAI KHOAN
+========================= */
+
+.account-role-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.account-role-card {
+    padding: 22px 15px;
+    border: 1px solid #dbeafe;
+    background: #f8fbff;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.account-role-card i {
+    display: block;
+    color: #2563eb;
+    font-size: 30px;
+    margin-bottom: 15px;
+}
+
+.account-role-card strong {
+    color: #1e40af;
+    font-size: 15px;
+}
+
+.account-role-card p {
+    color: #64748b;
+    font-size: 13px;
+    margin-top: 8px;
+}
+
+.account-table {
+    min-width: 800px;
+}
+
+.account-user {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.account-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #dbeafe;
+    color: #2563eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.account-role-badge {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.account-role-badge.role-admin {
+    background: #ede9fe;
+    color: #6d28d9;
+}
+
+.account-role-badge.role-staff {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.account-role-badge.role-teacher {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.account-role-badge.role-student {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.account-role-form {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.account-role-form select {
+    min-width: 145px;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+}
+
+
+/* =========================
+   31. DOI MAT KHAU
+========================= */
+
+.password-container {
+    max-width: 650px;
+    margin: 30px auto;
+}
+
+.password-card {
+    padding: 35px;
+}
+
+.password-icon {
+    width: 75px;
+    height: 75px;
+    margin: 0 auto 20px;
+    background: #dbeafe;
+    color: #2563eb;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+}
+
+.password-card h2 {
+    color: #1e40af;
+    text-align: center;
+    font-size: 25px;
+}
+
+.password-subtitle {
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+    margin: 12px 0 30px;
+}
+
+.password-field {
+    margin-bottom: 22px;
+}
+
+.password-field input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-sizing: border-box;
+}
+
+.password-field input:focus {
+    border-color: #60a5fa;
+    outline: none;
+    box-shadow: 0 0 0 3px #dbeafe;
+}
+
+.password-help {
+    margin-top: 12px;
+    padding: 15px;
+    background: #f1f5f9;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.8;
+}
+
+.password-help ul {
+    padding-left: 20px;
+    margin: 0;
+}
+
+
+/* =========================
+   32. DOI MAT KHAU THANH CONG
+========================= */
+
+.password-success-container {
+    max-width: 600px;
+    margin: 60px auto;
+}
+
+.password-success-card {
+    padding: 45px;
+    text-align: center;
+}
+
+.password-success-icon {
+    width: 100px;
+    height: 100px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 25px;
+    border-radius: 50%;
+    background: #dcfce7;
+    color: #16a34a;
+    font-size: 45px;
+}
+
+.password-success-card h1 {
+    color: #15803d;
+    font-size: 26px;
+    margin-bottom: 15px;
+}
+
+.password-success-card p {
+    color: #64748b;
+    line-height: 1.8;
+}
+
+.password-success-note {
+    background: #eff6ff;
+    color: #1e40af;
+    padding: 18px;
+    border-radius: 10px;
+    margin: 25px 0;
+    font-size: 14px;
+    line-height: 1.8;
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 1100px) {
+
+    .account-role-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 768px) {
+
+    .login-page {
+        padding: 15px;
+    }
+
+    .login-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .login-intro {
+        display: none;
+    }
+
+    .login-panel {
+        padding: 30px 22px;
+    }
+
+    .account-role-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .password-card,
+    .password-success-card {
+        padding: 22px;
+    }
+
+    .password-success-container {
+        margin: 25px auto;
+    }
+
+}
