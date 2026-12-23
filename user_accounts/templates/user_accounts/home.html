@@ -178,6 +178,10 @@
                 Quản lý học viên
             </a>
 
+            <a href="{% url 'catalog:teacher_list' %}">
+           Quản lý giáo viên
+             </a>
+
             <a href="{% url 'catalog:class_list' %}">
                 Quản lý lớp học
             </a>
@@ -188,6 +192,9 @@
 
             <a href="{% url 'catalog:room_list' %}">
                 Quản lý phòng học
+            </a>
+            <a href="{% url 'attendance:generate_schedule' %}">
+                Tự động sinh lịch học
             </a>
 
             <a href="{% url 'finance:invoice_list' %}">
@@ -208,6 +215,29 @@
 
             <a href="{% url 'user_accounts:user_list_admin' %}">
                 Quản lý tài khoản
+            </a>
+
+        {% endif %}
+        {% if role == 'admin' or role == 'staff' or role == 'teacher' %}
+
+            <a href="{% url 'attendance:session_list' %}">
+                Sổ điểm danh
+            </a>
+
+             <a href="{% url 'finance:my_income' %}">
+                 Theo dõi thu nhập
+             </a>
+
+            <a href="{% url 'attendance:score_entry' %}">
+                Nhập bảng điểm
+            </a>
+
+        {% endif %}
+
+        {% if role == 'admin' or role == 'staff' or role == 'student' %}
+
+            <a href="{% url 'attendance:student_portal' %}">
+                Cổng học viên
             </a>
 
         {% endif %}
@@ -269,8 +299,14 @@
                 <a class="card"
                    href="{% url 'catalog:student_list' %}">
                     <h3>Quản lý học viên</h3>
-                    <p>Tra cứu và cập nhật hồ sơ học viên.</p>
+                    <p>Hồ sơ học viên, phụ huynh và lọc theo trường/khối.</p>
                 </a>
+
+                <a class="card"
+                   href="{% url 'catalog:teacher_list' %}">
+                    <h3>Quản lý giáo viên</h3>
+                    <p>Hồ sơ chuyên môn, bằng cấp và đơn giá dạy.</p>
+                 </a>
 
                 <a class="card"
                    href="{% url 'catalog:class_list' %}">
@@ -288,6 +324,12 @@
                    href="{% url 'catalog:room_list' %}">
                     <h3>Quản lý phòng học</h3>
                     <p>Quản lý phòng học và sức chứa.</p>
+                </a>
+                
+                <a class="card"
+                   href="{% url 'attendance:generate_schedule' %}">
+                    <h3>Xếp lịch &amp; Trùng lịch</h3>
+                    <p>Tự động sinh buổi học, dạy bù và kiểm tra trùng phòng/GV.</p>
                 </a>
 
                 <a class="card"
@@ -319,13 +361,41 @@
                 {% endif %}
 
             </div>
+                         {% elif role == 'teacher' %}
 
-            {% elif role == 'teacher' or role == 'student' %}
+            <h2>Chức năng giảng dạy</h2>
 
-                <p>Cổng thông tin cá nhân đang được tích hợp.</p>
+            <div class="grid">
+                <a class="card" href="{% url 'attendance:score_entry' %}">
+                   <h3>Nhập bảng điểm</h3>
+                   <p>Nhập điểm kiểm tra định kỳ và nhận xét học viên.</p>
+                </a>
+                <a class="card" href="{% url 'attendance:session_list' %}">
+                    <h3>Sổ điểm danh</h3>
+                    <p>Điểm danh nhanh theo từng buổi học.</p>
+                </a>
+
+                 <a class="card" href="{% url 'finance:my_income' %}">
+                     <h3>Theo dõi thu nhập</h3>
+                    <p>Xem số buổi đã dạy và lương dự kiến trong tháng.</p>
+                 </a>
+
+            </div>
+
+            {% elif role == 'student' %}
+
+            <h2>Cổng thông tin học viên</h2>
+
+            <div class="grid">
+
+                <a class="card" href="{% url 'attendance:student_portal' %}">
+                    <h3>Thời khóa biểu &amp; Điểm số</h3>
+                    <p>Xem lịch học, điểm kiểm tra và tỷ lệ chuyên cần.</p>
+                </a>
+
+            </div>
 
             {% endif %}
-
         </div>
 
     </main>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Cổng thông tin học viên</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f0f5fb; color: #21354d; }
+    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(18,59,112,.08); max-width: 1080px; margin: auto; }
+    a.back { color: #1756a9; text-decoration: none; font-weight: bold; }
+    .stat { display: inline-block; background: #eaf1fb; padding: 12px 18px; border-radius: 8px; margin: 12px 0; font-size: 16px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; margin-bottom: 22px; }
+    th, td { border: 1px solid #dbe5f0; padding: 9px 10px; text-align: left; }
+    th { background: #eaf1fb; }
+    select { padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <a class="back" href="{% url 'user_accounts:home' %}">← Quay về Trang chủ</a>
+    <h2>Cổng thông tin cá nhân Học viên / Phụ huynh</h2>
+
+    {% if all_students %}
+      <form method="get" style="margin-bottom:14px;">
+        <label>Chọn học viên tra cứu:
+          <select name="student_id" onchange="this.form.submit()">
+            {% for st in all_students %}
+              <option value="{{ st.id }}" {% if student and st.id == student.id %}selected{% endif %}>
+                {{ st.student_code }} - {{ st.full_name }}
+              </option>
+            {% endfor %}
+          </select>
+        </label>
+      </form>
+    {% endif %}
+
+    {% if error_msg %}
+      <p style="color:#b91c1c;"><b>{{ error_msg }}</b></p>
+    {% elif not student %}
+      <p>Chưa có hồ sơ học viên để hiển thị.</p>
+    {% else %}
+      <p>Học viên: <b>{{ student.student_code }} - {{ student.full_name }}</b></p>
+      <div class="stat">
+        Tỷ lệ chuyên cần: <b>{{ attendance_rate }}%</b>
+        ({{ attended_count }} / {{ total_marked }} buổi đã điểm danh)
+      </div>
+
+      <h3>Thời khóa biểu &amp; Nội dung bài học</h3>
+      <table>
+        <thead>
+          <tr><th>Lớp</th><th>Ngày học</th><th>Khung giờ</th><th>Phòng</th><th>Bài giảng / BTVN</th><th>Điểm danh</th><th>Nhận xét GV</th></tr>
+        </thead>
+        <tbody>
+          {% for row in schedule_rows %}
+            <tr>
+              <td>{{ row.session.course_class.code }} - {{ row.session.course_class.name }}</td>
+              <td>{{ row.session.lesson_date|date:"d/m/Y" }}</td>
+              <td>{{ row.session.start_time|time:"H:i" }} - {{ row.session.end_time|time:"H:i" }}</td>
+              <td>{{ row.session.room.name }}</td>
+              <td>{{ row.session.lesson_topic|default:"-" }}</td>
+              <td>
+                {% if row.attendance %}
+                  {{ row.attendance.get_status_display }}
+                {% else %}
+                  Chưa điểm danh
+                {% endif %}
+              </td>
+              <td>{{ row.attendance.note|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="7">Chưa có buổi học nào cho các lớp đang ghi danh.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <h3>Tra cứu điểm số</h3>
+      <table>
+        <thead>
+          <tr><th>Lớp</th><th>Bài kiểm tra</th><th>Điểm</th><th>Nhận xét</th></tr>
+        </thead>
+        <tbody>
+          {% for sc in scores %}
+            <tr>
+              <td>{{ sc.course_class.code }}</td>
+              <td>{{ sc.exam_name }}</td>
+              <td><b>{{ sc.score }}</b></td>
+              <td>{{ sc.comment|default:"-" }}</td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="4">Chưa có điểm kiểm tra.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+
+      <h3>Học phí &amp; Lịch sử đóng tiền</h3>
+      <table>
+        <thead>
+          <tr><th>Mã HĐ</th><th>Lớp học</th><th>Kỳ thu</th><th>Phải đóng</th><th>Đã đóng</th><th>Còn nợ</th><th>Hạn đóng</th><th>Trạng thái</th><th>Biên lai</th></tr>
+        </thead>
+        <tbody>
+          {% for inv in invoices %}
+            <tr>
+              <td><b>{{ inv.invoice_code }}</b></td>
+              <td>{{ inv.class_name }}</td>
+              <td>{{ inv.billing_month }}</td>
+              <td>{{ inv.total_amount|floatformat:0 }} đ</td>
+              <td style="color:#15803d;">{{ inv.paid_amount|floatformat:0 }} đ</td>
+              <td style="color:#b91c1c; font-weight:bold;">{{ inv.remaining_amount|floatformat:0 }} đ</td>
+              <td>{{ inv.due_date|date:"d/m/Y" }}</td>
+              <td>{{ inv.get_status_display }}</td>
+              <td><a href="{% url 'finance:invoice_receipt' inv.id %}">Xem / In</a></td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="9">Chưa có hóa đơn học phí nào.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </div>
+</body>
+</html>

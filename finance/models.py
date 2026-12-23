@@ -1,7 +1,6 @@
 from django.db import models
 from django.conf import settings
 from django.utils import timezone
-from datetime import date
 from decimal import Decimal
 
 class Invoice(models.Model):
@@ -75,6 +74,13 @@ class Payment(models.Model):
         self.invoice.paid_amount = total_paid
         self.invoice.save()
 
+    def delete(self, *args, **kwargs):
+        invoice = self.invoice
+        super().delete(*args, **kwargs)
+        # Khi xóa phiếu thu, tính lại tổng tiền đã đóng và trạng thái hóa đơn
+        invoice.paid_amount = sum(p.amount for p in invoice.payments.all())
+        invoice.save()
+
     def __str__(self):
         return f"Thu {self.amount}đ - {self.invoice.invoice_code}"
 
@@ -112,8 +118,9 @@ class TeacherPayroll(models.Model):
         sessions_amount = Decimal(self.sessions_taught) * self.rate_per_session
         net_salary = sessions_amount + self.bonus - self.deduction
         self.total_salary = max(net_salary, Decimal("0.00"))
+        # Dùng timezone.localdate() để đồng bộ múi giờ Việt Nam đã cấu hình trong settings.py
         if self.status == "PAID" and self.paid_date is None:
-            self.paid_date = date.today()
+            self.paid_date = timezone.localdate()
         super().save(*args, **kwargs)
 
     def __str__(self):

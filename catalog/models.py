@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 
 
@@ -176,6 +176,13 @@ class CourseClass(models.Model):
         blank=True,
         verbose_name="Lịch học",
     )
+    tuition_fee = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        default=0,
+        validators=[MinValueValidator(0)],
+        verbose_name="Học phí khóa học (VNĐ)",
+    )
     start_date = models.DateField(null=True, blank=True, verbose_name="Ngày khai giảng")
     end_date = models.DateField(null=True, blank=True, verbose_name="Ngày kết thúc")
     status = models.CharField(
@@ -203,6 +210,9 @@ class CourseClass(models.Model):
         return max(0, self.room.capacity - self.active_enrollment_count())
 
     def clean(self):
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValidationError("Ngày khai giảng không được lớn hơn ngày kết thúc.")
+
         if self.room_id and self.pk:
             current_active = self.enrollments.filter(status="active").count()
             if current_active > self.room.capacity:
@@ -237,6 +247,12 @@ class Enrollment(models.Model):
         choices=STATUS_CHOICES,
         default="active",
         verbose_name="Trạng thái ghi danh",
+    )
+    discount_percent = models.PositiveSmallIntegerField(
+        default=0,
+        blank=True,
+        validators=[MaxValueValidator(100)],
+        verbose_name="Giảm học phí (%)",
     )
     note = models.TextField(blank=True, verbose_name="Ghi chú (chuyển lớp / bảo lưu)")
     enrolled_at = models.DateTimeField(default=timezone.now, verbose_name="Ngày ghi danh")
@@ -273,3 +289,63 @@ class Enrollment(models.Model):
     def save(self, *args, **kwargs):
         self.full_clean()
         super().save(*args, **kwargs)
+
+class TeacherProfile(models.Model):
+    """Hồ sơ nhân sự Giáo viên: lưu chuyên môn, bằng cấp và đơn giá thù lao mỗi buổi dạy."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="teacher_profile",
+        verbose_name="Tài khoản đăng nhập",
+    )
+    teacher_code = models.CharField(
+        max_length=20,
+        unique=True,
+        verbose_name="Mã giáo viên",
+    )
+    full_name = models.CharField(
+        max_length=150,
+        verbose_name="Họ và tên giáo viên",
+    )
+    phone = models.CharField(
+        max_length=15,
+        blank=True,
+        verbose_name="Số điện thoại",
+    )
+    specialization = models.CharField(
+        max_length=150,
+        verbose_name="Chuyên môn giảng dạy",
+    )
+    degree = models.CharField(
+        max_length=150,
+        blank=True,
+        verbose_name="Bằng cấp / Học vị",
+    )
+    hourly_rate = models.DecimalField(
+        max_digits=12,
+        decimal_places=0,
+        default=250000,
+        validators=[MinValueValidator(0)],
+        verbose_name="Đơn giá lương / buổi (VNĐ)",
+    )
+    bio = models.TextField(
+        blank=True,
+        verbose_name="Tiểu sử / Ghi chú",
+    )
+    is_active = models.BooleanField(
+        default=True,
+        verbose_name="Đang giảng dạy",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Hồ sơ giáo viên"
+        verbose_name_plural = "Danh sách giáo viên"
+        ordering = ["teacher_code"]
+
+    def __str__(self):
+        return f"{self.teacher_code} - {self.full_name} ({self.specialization})"

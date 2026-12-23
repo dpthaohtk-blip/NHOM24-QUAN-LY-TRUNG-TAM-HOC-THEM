@@ -3,8 +3,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from .forms import RoomForm, StudentProfileForm, SubjectForm
-from .models import CourseClass, Room, StudentProfile, Subject
-
+from .models import CourseClass, Enrollment, Room, StudentProfile, Subject
 
 def student_data(code, school="THPT A", grade="10"):
     return {
@@ -140,3 +139,89 @@ class StudentFilterTests(StaffTests):
 
     def test_clear_filters(self):
         self.assert_students(["HV01", "HV02", "HV03", "HV04"], q="  ", school="", grade="")
+class CourseClassEnrollmentTests(StaffTests):
+    """Kiểm thử CRUD Lớp học, học phí, giới hạn sức chứa phòng, bảo lưu và chuyển lớp."""
+
+    def test_enrollment_rejects_when_exceeding_room_capacity(self):
+        subject = Subject.objects.create(code="LY10", name="Vật lý 10")
+        small_room = Room.objects.create(name="P-Mini", capacity=1)
+        course_class = CourseClass.objects.create(
+            code="LY10A",
+            name="Lý 10A",
+            subject=subject,
+            room=small_room,
+            tuition_fee=900000,
+        )
+        s1 = StudentProfile.objects.create(**student_data("HV10"))
+        s2 = StudentProfile.objects.create(**student_data("HV11"))
+
+        detail_url = reverse("catalog:class_detail", args=[course_class.pk])
+        self.client.post(detail_url, {"student": s1.pk, "status": "active", "note": ""})
+        self.assertEqual(course_class.active_enrollment_count(), 1)
+
+        # Học viên thứ 2 vượt sức chứa (capacity=1) phải bị từ chối
+        resp = self.client.post(detail_url, {"student": s2.pk, "status": "active", "note": ""})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(course_class.active_enrollment_count(), 1)
+
+    def test_class_delete_view(self):
+        subject = Subject.objects.create(code="HOA10", name="Hóa 10")
+        room = Room.objects.create(name="P202", capacity=20)
+        course_class = CourseClass.objects.create(
+            code="HOA10A", name="Hóa 10A", subject=subject, room=room, tuition_fee=850000
+        )
+        resp = self.client.post(reverse("catalog:class_delete", args=[course_class.pk]))
+        self.assertRedirects(resp, reverse("catalog:class_list"))
+        self.assertFalse(CourseClass.objects.filter(pk=course_class.pk).exists())
+    def test_cannot_delete_class_with_active_enrollments(self):
+        """Không cho phép xóa lớp khi vẫn còn học viên đang theo học (status='active')."""
+        subject = Subject.objects.create(code="SINH10", name="Sinh 10")
+        room = Room.objects.create(name="P205", capacity=20)
+        course_class = CourseClass.objects.create(
+            code="SINH10A", name="Sinh 10A", subject=subject, room=room
+        )
+        student = StudentProfile.objects.create(**student_data("HV99"))
+        Enrollment.objects.create(course_class=course_class, student=student, status="active")
+
+        resp = self.client.post(reverse("catalog:class_delete", args=[course_class.pk]), follow=True)
+        self.assertContains(resp, "Không thể xóa lớp")
+        self.assertTrue(CourseClass.objects.filter(pk=course_class.pk).exists())
+
+    def test_student_profile_form_allows_linking_student_user(self):
+        """Form học viên cho phép liên kết tài khoản đăng nhập có vai trò student."""
+        student_user = get_user_model().objects.create_user(username="hv_portal_01", password="Password123!")
+        data = student_data("HV100")
+        data["user"] = student_user.pk
+        form = StudentProfileForm(data=data)
+        self.assertTrue(form.is_valid(), form.errors)
+        profile = form.save()
+        self.assertEqual(profile.user, student_user)
+
+class TeacherProfileTests(StaffTests):
+    """Kiểm thử CRUD Hồ sơ Giáo viên (TeacherProfile)."""
+
+    def test_teacher_profile_crud(self):
+        from .models import TeacherProfile
+
+        teacher_user = get_user_model().objects.create_user(username="gv_toan_01", password="Password123!")
+        teacher_user.userprofile.role = "teacher"
+        teacher_user.userprofile.save()
+
+        payload = {
+            "user": teacher_user.pk,
+            "teacher_code": "GV101",
+            "full_name": "Nguyễn Hoàng Minh",
+            "phone": "0912345678",
+            "specialization": "Toán Luyện thi ĐH",
+            "degree": "Thạc sĩ",
+            "hourly_rate": "350000",
+            "bio": "10 năm kinh nghiệm",
+            "is_active": "on",
+        }
+        resp = self.client.post(reverse("catalog:teacher_create"), payload)
+        self.assertRedirects(resp, reverse("catalog:teacher_list"))
+        tp = TeacherProfile.objects.get(teacher_code="GV101")
+        self.assertEqual(tp.hourly_rate, 350000)
+
+        list_resp = self.client.get(reverse("catalog:teacher_list"), {"q": "Luyện thi"})
+        self.assertContains(list_resp, "Nguyễn Hoàng Minh")
