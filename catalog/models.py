@@ -184,10 +184,6 @@ class CourseClass(models.Model):
         verbose_name="Học phí khóa học (VNĐ)",
     )
     start_date = models.DateField(null=True, blank=True, verbose_name="Ngày khai giảng")
-    
-    start_date = models.DateField(null=True, blank=True, verbose_name="Ngày khai giảng")
-    
-    start_date = models.DateField(null=True, blank=True, verbose_name="Ngày khai giảng")
     end_date = models.DateField(null=True, blank=True, verbose_name="Ngày kết thúc")
     status = models.CharField(
         max_length=20,
@@ -214,6 +210,9 @@ class CourseClass(models.Model):
         return max(0, self.room.capacity - self.active_enrollment_count())
 
     def clean(self):
+        if self.start_date and self.end_date and self.start_date > self.end_date:
+            raise ValidationError("Ngày khai giảng không được lớn hơn ngày kết thúc.")
+
         if self.room_id and self.pk:
             current_active = self.enrollments.filter(status="active").count()
             if current_active > self.room.capacity:

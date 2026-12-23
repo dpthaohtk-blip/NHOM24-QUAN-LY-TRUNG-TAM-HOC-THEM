@@ -46,6 +46,9 @@ def find_conflicts(
         if not has_time_overlap(candidate, existing):
             continue
 
+        if candidate.class_id == existing.class_id:
+            conflicts.append(f"Lớp đã có buổi học {existing.id} trong khung giờ này")
+
         if candidate.room_id == existing.room_id:
             conflicts.append(f"Trùng phòng với buổi học {existing.id}")
 

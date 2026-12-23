@@ -144,6 +144,8 @@ class CourseClassForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         teacher_qs = User.objects.filter(userprofile__role="teacher")
+        if self.instance and self.instance.pk and self.instance.teacher_id:
+            teacher_qs = (teacher_qs | User.objects.filter(pk=self.instance.teacher_id)).distinct()
         if teacher_qs.exists():
             self.fields["teacher"].queryset = teacher_qs
 
