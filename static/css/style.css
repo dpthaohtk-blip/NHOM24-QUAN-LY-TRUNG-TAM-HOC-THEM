@@ -927,3 +927,177 @@ textarea:focus {
     }
 
 }
+
+/* =========================
+   17. QUAN LY LOP HOC
+========================= */
+
+.class-table {
+    min-width: 1150px;
+}
+
+.class-name {
+    color: #2563eb;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.class-name:hover {
+    color: #1e40af;
+    text-decoration: underline;
+}
+
+.capacity-text {
+    color: #64748b;
+    font-size: 12px;
+    margin-top: 5px;
+}
+
+/* NUT GHI DANH */
+
+.btn-enroll {
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 8px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.btn-enroll:hover {
+    background: #bfdbfe;
+    color: #1e40af;
+}
+
+/* TRANG THAI LOP HOC */
+
+.class-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.class-status-active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.class-status-planned {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.class-status-completed {
+    background: #e2e8f0;
+    color: #475569;
+}
+
+.class-status-cancelled {
+    background: #fee2e2;
+    color: #b91c1c;
+}
+
+/* THONG TIN CHI TIET LOP */
+
+.class-info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-top: 20px;
+}
+
+.class-info-item {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+}
+
+.class-info-item > i {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    background: #dbeafe;
+    color: #2563eb;
+    border-radius: 12px;
+    font-size: 21px;
+}
+
+.class-info-item > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.class-info-item p {
+    color: #64748b;
+    font-size: 13px;
+    margin: 0 0 6px;
+}
+
+.class-info-item strong {
+    color: #1e3a5f;
+    font-size: 16px;
+}
+
+.class-info-item .available-seats {
+    color: #16a34a;
+}
+
+/* DANH SACH GHI DANH */
+
+.enrollment-table {
+    width: 100%;
+    min-width: 750px;
+    border-collapse: collapse;
+}
+
+.enrollment-table td {
+    vertical-align: middle;
+}
+
+.enrollment-table .button-group form {
+    margin: 0;
+}
+
+.discount-badge {
+    display: inline-block;
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 6px 10px;
+    border-radius: 15px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* GIAO DIEN RESPONSIVE */
+
+@media (max-width: 1200px) {
+
+    .class-info-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media (max-width: 768px) {
+
+    .class-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .class-info-item {
+        padding: 15px;
+    }
+
+}
