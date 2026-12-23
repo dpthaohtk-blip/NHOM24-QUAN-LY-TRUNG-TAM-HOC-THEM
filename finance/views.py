@@ -627,6 +627,9 @@ def my_invoices(request):
             'summary': summary,
             'month_filter': month_filter,
             'status_filter': status_filter,
+        },
+    )
+
 
 @role_required(allowed_roles=["admin", "staff", "student"])
 def invoice_receipt(request, invoice_id):
