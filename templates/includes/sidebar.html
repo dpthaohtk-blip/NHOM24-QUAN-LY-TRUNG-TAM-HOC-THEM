@@ -1,0 +1,187 @@
+
+<aside class="sidebar">
+
+   
+<div class="sidebar-brand" style="text-align: center;">
+    <i class="fa-solid fa-graduation-cap"
+       style="font-size: 36px;"></i>
+
+    <div style="font-size: 18px; font-weight: 700; margin-top: 10px;">
+        QUẢN LÝ TRUNG TÂM HỌC THÊM
+    </div>
+</div>
+
+    {% if request.user.is_authenticated %}
+    {% with role=request.user.userprofile.role %}
+
+    <nav class="sidebar-menu">
+
+        <!-- 1. TONG QUAN -->
+
+        <div class="menu-label">TỔNG QUAN</div>
+
+        <a href="{% url 'user_accounts:home' %}"
+           class="{% if request.resolver_match.view_name == 'user_accounts:home' %}active{% endif %}">
+            <i class="fa-solid fa-house"></i>
+            Trang chủ
+        </a>
+
+        <!-- 2. QUAN LY DAO TAO -->
+
+        {% if request.user.is_superuser or role == 'admin' or role == 'staff' %}
+
+        <div class="menu-label">QUẢN LÝ ĐÀO TẠO</div>
+
+        <a href="{% url 'catalog:student_list' %}"
+           class="{% if request.resolver_match.view_name == 'catalog:student_list' %}active{% endif %}">
+            <i class="fa-solid fa-user-graduate"></i>
+            Học viên
+        </a>
+
+        <a href="{% url 'catalog:teacher_list' %}"
+           class="{% if request.resolver_match.view_name == 'catalog:teacher_list' %}active{% endif %}">
+            <i class="fa-solid fa-chalkboard-user"></i>
+            Giáo viên
+        </a>
+
+        <a href="{% url 'catalog:class_list' %}"
+           class="{% if request.resolver_match.view_name == 'catalog:class_list' %}active{% endif %}">
+            <i class="fa-solid fa-school"></i>
+            Lớp học
+        </a>
+
+        <a href="{% url 'catalog:subject_list' %}"
+           class="{% if request.resolver_match.view_name == 'catalog:subject_list' %}active{% endif %}">
+            <i class="fa-solid fa-book"></i>
+            Môn học
+        </a>
+
+        <a href="{% url 'catalog:room_list' %}"
+           class="{% if request.resolver_match.view_name == 'catalog:room_list' %}active{% endif %}">
+            <i class="fa-solid fa-door-open"></i>
+            Phòng học
+        </a>
+
+        {% endif %}
+
+      
+<!-- 3. QUAN LY GIANG DAY -->
+
+{% if request.user.is_superuser or role == 'admin' or role == 'staff' or role == 'teacher' %}
+
+    <div class="menu-label">QUẢN LÝ GIẢNG DẠY</div>
+
+    {% if request.user.is_superuser or role == 'admin' or role == 'staff' %}
+
+        <a href="{% url 'attendance:generate_schedule' %}"
+           class="{% if request.resolver_match.view_name == 'attendance:generate_schedule' %}active{% endif %}">
+            <i class="fa-solid fa-calendar-plus"></i>
+            Tự động sinh lịch học
+        </a>
+
+    {% endif %}
+
+    <a href="{% url 'attendance:session_list' %}"
+       class="{% if request.resolver_match.view_name == 'attendance:session_list' %}active{% endif %}">
+        <i class="fa-solid fa-calendar-days"></i>
+        Lịch học và điểm danh
+    </a>
+
+    <a href="{% url 'attendance:score_entry' %}"
+       class="{% if request.resolver_match.view_name == 'attendance:score_entry' or request.resolver_match.view_name == 'attendance:score_entry_class' %}active{% endif %}">
+        <i class="fa-solid fa-clipboard-list"></i>
+        Quản lý điểm số
+    </a>
+
+{% endif %}
+
+
+        <!-- 4. CONG THONG TIN HOC VIEN -->
+
+        {% if request.user.is_superuser or role == 'admin' or role == 'staff' or role == 'student' %}
+
+        <div class="menu-label">HỌC TẬP</div>
+
+        <a href="{% url 'attendance:student_portal' %}"
+           class="{% if request.resolver_match.view_name == 'attendance:student_portal' %}active{% endif %}">
+            <i class="fa-solid fa-graduation-cap"></i>
+            Cổng thông tin học viên
+        </a>
+
+        {% endif %}
+
+        <!-- 5. QUAN LY TAI CHINH -->
+
+        {% if request.user.is_superuser or role == 'admin' or role == 'staff' or role == 'teacher' %}
+
+        <div class="menu-label">TÀI CHÍNH</div>
+
+        {% if request.user.is_superuser or role == 'admin' or role == 'staff' %}
+
+        <a href="{% url 'finance:invoice_list' %}"
+           class="{% if request.resolver_match.view_name == 'finance:invoice_list' %}active{% endif %}">
+            <i class="fa-solid fa-wallet"></i>
+            Quản lý học phí
+        </a>
+
+        <a href="{% url 'finance:payroll_list' %}"
+           class="{% if request.resolver_match.view_name == 'finance:payroll_list' %}active{% endif %}">
+            <i class="fa-solid fa-money-bill-wave"></i>
+            Quản lý tiền lương
+        </a>
+
+        <a href="{% url 'finance:dashboard' %}"
+           class="{% if request.resolver_match.view_name == 'finance:dashboard' %}active{% endif %}">
+            <i class="fa-solid fa-chart-column"></i>
+            Thống kê tài chính
+        </a>
+
+        {% endif %}
+
+        <a href="{% url 'finance:my_income' %}"
+           class="{% if request.resolver_match.view_name == 'finance:my_income' %}active{% endif %}">
+            <i class="fa-solid fa-coins"></i>
+            Thu nhập giáo viên
+        </a>
+
+        {% endif %}
+
+        <!-- 6. HE THONG -->
+
+        <div class="menu-label">HỆ THỐNG</div>
+
+        {% if request.user.is_superuser or role == 'admin' %}
+
+        <a href="{% url 'user_accounts:user_list_admin' %}"
+           class="{% if request.resolver_match.view_name == 'user_accounts:user_list_admin' %}active{% endif %}">
+            <i class="fa-solid fa-users-gear"></i>
+            Quản lý tài khoản
+        </a>
+
+        {% endif %}
+
+        <a href="{% url 'user_accounts:password_change' %}"
+           class="{% if request.resolver_match.view_name == 'user_accounts:password_change' %}active{% endif %}">
+            <i class="fa-solid fa-key"></i>
+            Đổi mật khẩu
+        </a>
+
+        <form method="post"
+              action="{% url 'user_accounts:logout' %}"
+              class="logout-form">
+
+            {% csrf_token %}
+
+            <button type="submit" class="logout-btn">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                Đăng xuất
+            </button>
+
+        </form>
+
+    </nav>
+
+    {% endwith %}
+    {% endif %}
+
+</aside>

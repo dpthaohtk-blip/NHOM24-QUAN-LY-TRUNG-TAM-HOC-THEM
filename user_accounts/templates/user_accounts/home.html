@@ -1,406 +1,384 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý trung tâm học thêm</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+{% extends 'base.html' %}
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f0f5fb;
-            color: #21354d;
-        }
+{% block title %}
+Trang tổng quan | Nhóm 24
+{% endblock %}
 
-        .layout {
-            display: flex;
-            min-height: 100vh;
-        }
+{% block content %}
 
-        .sidebar {
-            width: 255px;
-            background: #123b70;
-            color: white;
-            padding: 28px 18px;
-            flex-shrink: 0;
-        }
+<!-- LOI CHAO -->
 
-        .logo {
-            font-size: 21px;
-            font-weight: bold;
-            margin-bottom: 35px;
-            line-height: 1.5;
-        }
+<section class="welcome-banner dashboard-welcome">
 
-        .sidebar a {
-            display: block;
-            color: #e4efff;
-            text-decoration: none;
-            padding: 14px 15px;
-            margin-bottom: 5px;
-            border-radius: 8px;
-        }
+    <div>
+        <span class="welcome-label">
+            HỆ THỐNG QUẢN LÝ TRUNG TÂM
+        </span>
 
-        .sidebar a:hover,
-        .sidebar a.active {
-            background: #2563a9;
-            color: white;
-        }
+        <h1>
+            Xin chào, {{ request.user.get_full_name|default:request.user.username }}!
+        </h1>
 
-        .main {
-            flex: 1;
-            min-width: 0;
-        }
+        <p>
+            Chào mừng bạn trở lại hệ thống quản lý trung tâm học thêm.
+        </p>
 
-        .topbar {
-            background: white;
-            padding: 20px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #dbe5f0;
-            gap: 15px;
-        }
+        <span class="role-badge">
 
-        .logout {
-            background: #eaf1fb;
-            color: #1756a9;
-            border: none;
-            border-radius: 8px;
-            padding: 11px 18px;
-            cursor: pointer;
-            font-weight: bold;
-        }
+            <i class="fa-solid fa-user-shield"></i>
 
-        .content {
-            padding: 30px;
-        }
-
-        .welcome {
-            background: linear-gradient(110deg, #123b70, #2478d1);
-            color: white;
-            border-radius: 16px;
-            padding: 32px;
-            margin-bottom: 28px;
-        }
-
-        .welcome h1 {
-            margin: 0 0 12px;
-            font-size: 29px;
-        }
-
-        .welcome p {
-            margin-bottom: 0;
-            color: #dcecff;
-        }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 20px;
-        }
-
-        .card {
-            display: block;
-            background: white;
-            padding: 24px;
-            border: 1px solid #e1e9f2;
-            border-radius: 14px;
-            box-shadow: 0 3px 12px #123b700a;
-            text-decoration: none;
-            color: #21354d;
-            transition: 0.2s;
-        }
-
-        .card:hover {
-            border-color: #2775ce;
-            transform: translateY(-3px);
-        }
-
-        .card h3 {
-            color: #1756a9;
-            margin-top: 0;
-        }
-
-        .card p {
-            color: #64748b;
-            font-size: 14px;
-            line-height: 1.6;
-        }
-
-        @media (max-width: 1050px) {
-            .grid {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
-
-        @media (max-width: 700px) {
-            .layout {
-                flex-direction: column;
-            }
-
-            .sidebar {
-                width: 100%;
-            }
-
-            .grid {
-                grid-template-columns: 1fr;
-            }
-
-            .content {
-                padding: 18px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="layout">
-
-    <aside class="sidebar">
-
-        <div class="logo">
-            NHÓM 24<br>
-            TRUNG TÂM HỌC THÊM
-        </div>
-
-        <a href="/" class="active">Trang chủ</a>
-
-        {% if role == 'admin' or role == 'staff' %}
-
-            <a href="{% url 'catalog:student_list' %}">
-                Quản lý học viên
-            </a>
-
-            <a href="{% url 'catalog:teacher_list' %}">
-           Quản lý giáo viên
-             </a>
-
-            <a href="{% url 'catalog:class_list' %}">
-                Quản lý lớp học
-            </a>
-
-            <a href="{% url 'catalog:subject_list' %}">
-                Quản lý môn học
-            </a>
-
-            <a href="{% url 'catalog:room_list' %}">
-                Quản lý phòng học
-            </a>
-            <a href="{% url 'attendance:generate_schedule' %}">
-                Tự động sinh lịch học
-            </a>
-
-            <a href="{% url 'finance:invoice_list' %}">
-                Quản lý học phí
-            </a>
-
-            <a href="{% url 'finance:payroll_list' %}">
-                Bảng lương giáo viên
-            </a>
-
-            <a href="{% url 'finance:dashboard' %}">
-                Thống kê tài chính
-            </a>
-
-        {% endif %}
-
-        {% if role == 'admin' %}
-
-            <a href="{% url 'user_accounts:user_list_admin' %}">
-                Quản lý tài khoản
-            </a>
-
-        {% endif %}
-        {% if role == 'admin' or role == 'staff' or role == 'teacher' %}
-
-            <a href="{% url 'attendance:session_list' %}">
-                Sổ điểm danh
-            </a>
-
-             <a href="{% url 'finance:my_income' %}">
-                 Theo dõi thu nhập
-             </a>
-
-            <a href="{% url 'attendance:score_entry' %}">
-                Nhập bảng điểm
-            </a>
-
-        {% endif %}
-
-        {% if role == 'admin' or role == 'staff' or role == 'student' %}
-
-            <a href="{% url 'attendance:student_portal' %}">
-                Cổng học viên
-            </a>
-
-        {% endif %}
-
-    </aside>
-
-    <main class="main">
-
-                <div class="topbar">
-
-            <strong>Trang tổng quan</strong>
-
-            <div style="display: flex; gap: 10px; align-items: center;">
-                <a href="{% url 'user_accounts:password_change' %}" class="logout" style="text-decoration: none;">
-                    Đổi mật khẩu
-                </a>
-
-                <form method="post"
-                      action="{% url 'user_accounts:logout' %}">
-                    {% csrf_token %}
-                    <button class="logout" type="submit">
-                        Đăng xuất
-                    </button>
-                </form>
-            </div>
-
-        </div>
-
-        <div class="content">
-
-            <section class="welcome">
-
-                <h1>Xin chào, {{ request.user.username }}!</h1>
-
-                <p>
-                    Vai trò:
-
-                    {% if role == 'admin' %}
-                        Quản trị viên
-                    {% elif role == 'staff' %}
-                        Nhân viên
-                    {% elif role == 'teacher' %}
-                        Giáo viên
-                    {% elif role == 'student' %}
-                        Học viên
-                    {% else %}
-                        Chưa được phân quyền
-                    {% endif %}
-                </p>
-
-            </section>
-
-            {% if role == 'admin' or role == 'staff' %}
-
-            <h2>Chức năng quản lý</h2>
-
-            <div class="grid">
-
-                <a class="card"
-                   href="{% url 'catalog:student_list' %}">
-                    <h3>Quản lý học viên</h3>
-                    <p>Hồ sơ học viên, phụ huynh và lọc theo trường/khối.</p>
-                </a>
-
-                <a class="card"
-                   href="{% url 'catalog:teacher_list' %}">
-                    <h3>Quản lý giáo viên</h3>
-                    <p>Hồ sơ chuyên môn, bằng cấp và đơn giá dạy.</p>
-                 </a>
-
-                <a class="card"
-                   href="{% url 'catalog:class_list' %}">
-                    <h3>Quản lý lớp học</h3>
-                    <p>Tạo lớp, ghi danh và chuyển lớp.</p>
-                </a>
-
-                <a class="card"
-                   href="{% url 'catalog:subject_list' %}">
-                    <h3>Quản lý môn học</h3>
-                    <p>Quản lý danh mục các môn giảng dạy.</p>
-                </a>
-
-                <a class="card"
-                   href="{% url 'catalog:room_list' %}">
-                    <h3>Quản lý phòng học</h3>
-                    <p>Quản lý phòng học và sức chứa.</p>
-                </a>
-                
-                <a class="card"
-                   href="{% url 'attendance:generate_schedule' %}">
-                    <h3>Xếp lịch &amp; Trùng lịch</h3>
-                    <p>Tự động sinh buổi học, dạy bù và kiểm tra trùng phòng/GV.</p>
-                </a>
-
-                <a class="card"
-                   href="{% url 'finance:invoice_list' %}">
-                    <h3>Quản lý học phí</h3>
-                    <p>Theo dõi hóa đơn và thanh toán.</p>
-                </a>
-
-                <a class="card"
-                   href="{% url 'finance:payroll_list' %}">
-                    <h3>Lương giáo viên</h3>
-                    <p>Quản lý bảng lương giảng dạy.</p>
-                </a>
-
-                <a class="card"
-                   href="{% url 'finance:dashboard' %}">
-                    <h3>Thống kê tài chính</h3>
-                    <p>Theo dõi tình hình thu và chi.</p>
-                </a>
-
-                {% if role == 'admin' %}
-
-                    <a class="card"
-                       href="{% url 'user_accounts:user_list_admin' %}">
-                        <h3>Quản lý tài khoản</h3>
-                        <p>Quản lý người dùng và vai trò.</p>
-                    </a>
-
-                {% endif %}
-
-            </div>
-                         {% elif role == 'teacher' %}
-
-            <h2>Chức năng giảng dạy</h2>
-
-            <div class="grid">
-                <a class="card" href="{% url 'attendance:score_entry' %}">
-                   <h3>Nhập bảng điểm</h3>
-                   <p>Nhập điểm kiểm tra định kỳ và nhận xét học viên.</p>
-                </a>
-                <a class="card" href="{% url 'attendance:session_list' %}">
-                    <h3>Sổ điểm danh</h3>
-                    <p>Điểm danh nhanh theo từng buổi học.</p>
-                </a>
-
-                 <a class="card" href="{% url 'finance:my_income' %}">
-                     <h3>Theo dõi thu nhập</h3>
-                    <p>Xem số buổi đã dạy và lương dự kiến trong tháng.</p>
-                 </a>
-
-            </div>
-
+            {% if role == 'admin' %}
+                Quản trị viên
+            {% elif role == 'staff' %}
+                Nhân viên
+            {% elif role == 'teacher' %}
+                Giáo viên
             {% elif role == 'student' %}
-
-            <h2>Cổng thông tin học viên</h2>
-
-            <div class="grid">
-
-                <a class="card" href="{% url 'attendance:student_portal' %}">
-                    <h3>Thời khóa biểu &amp; Điểm số</h3>
-                    <p>Xem lịch học, điểm kiểm tra và tỷ lệ chuyên cần.</p>
-                </a>
-
-            </div>
-
+                Học viên
+            {% else %}
+                Chưa được phân quyền
             {% endif %}
+
+        </span>
+    </div>
+
+    <div class="welcome-icon">
+        <i class="fa-solid fa-graduation-cap"></i>
+    </div>
+
+</section>
+
+
+<!-- CHUC NANG ADMIN VA STAFF -->
+
+{% if role == 'admin' or role == 'staff' %}
+
+<h2 class="section-title">
+    <i class="fa-solid fa-layer-group"></i>
+    Quản lý đào tạo
+</h2>
+
+<div class="dashboard-grid">
+
+    <a class="dashboard-card"
+       href="{% url 'catalog:student_list' %}">
+
+        <div class="feature-icon icon-blue">
+            <i class="fa-solid fa-user-graduate"></i>
         </div>
 
-    </main>
+        <h3>Quản lý học viên</h3>
+
+        <p>Hồ sơ học viên, phụ huynh và lọc theo trường/khối.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+
+    <a class="dashboard-card"
+       href="{% url 'catalog:teacher_list' %}">
+
+        <div class="feature-icon icon-purple">
+            <i class="fa-solid fa-chalkboard-user"></i>
+        </div>
+
+        <h3>Quản lý giáo viên</h3>
+
+        <p>Hồ sơ chuyên môn, bằng cấp và đơn giá dạy.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+
+    <a class="dashboard-card"
+       href="{% url 'catalog:class_list' %}">
+
+        <div class="feature-icon icon-green">
+            <i class="fa-solid fa-school"></i>
+        </div>
+
+        <h3>Quản lý lớp học</h3>
+
+        <p>Tạo lớp, ghi danh và chuyển lớp.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+
+    <a class="dashboard-card"
+       href="{% url 'catalog:subject_list' %}">
+
+        <div class="feature-icon icon-orange">
+            <i class="fa-solid fa-book-open"></i>
+        </div>
+
+        <h3>Quản lý môn học</h3>
+
+        <p>Quản lý danh mục các môn giảng dạy.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+
+    <a class="dashboard-card"
+       href="{% url 'catalog:room_list' %}">
+
+        <div class="feature-icon icon-cyan">
+            <i class="fa-solid fa-door-open"></i>
+        </div>
+
+        <h3>Quản lý phòng học</h3>
+
+        <p>Quản lý phòng học và sức chứa.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+
+    <a class="dashboard-card"
+       href="{% url 'attendance:generate_schedule' %}">
+
+        <div class="feature-icon icon-blue">
+            <i class="fa-solid fa-calendar-plus"></i>
+        </div>
+
+        <h3>Xếp lịch học</h3>
+
+        <p>Tự động sinh buổi học, dạy bù và kiểm tra trùng lịch.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
 
 </div>
 
-</body>
-</html>
+{% endif %}
+
+
+<!-- CHUC NANG GIANG DAY -->
+
+{% if role == 'admin' or role == 'staff' or role == 'teacher' %}
+
+<h2 class="section-title">
+    <i class="fa-solid fa-chalkboard"></i>
+    Quản lý giảng dạy
+</h2>
+
+<div class="dashboard-grid">
+
+    <a class="dashboard-card"
+       href="{% url 'attendance:session_list' %}">
+
+        <div class="feature-icon icon-blue">
+            <i class="fa-solid fa-calendar-check"></i>
+        </div>
+
+        <h3>Sổ điểm danh</h3>
+
+        <p>Điểm danh nhanh theo từng buổi học.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+
+    <a class="dashboard-card"
+       href="{% url 'attendance:score_entry' %}">
+
+        <div class="feature-icon icon-green">
+            <i class="fa-solid fa-clipboard-list"></i>
+        </div>
+
+        <h3>Nhập bảng điểm</h3>
+
+        <p>Nhập điểm kiểm tra định kỳ và nhận xét học viên.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+
+    <a class="dashboard-card"
+       href="{% url 'finance:my_income' %}">
+
+        <div class="feature-icon icon-orange">
+            <i class="fa-solid fa-coins"></i>
+        </div>
+
+        <h3>Theo dõi thu nhập</h3>
+
+        <p>Xem số buổi đã dạy và lương dự kiến trong tháng.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+</div>
+
+{% endif %}
+
+
+<!-- CHUC NANG TAI CHINH -->
+
+{% if role == 'admin' or role == 'staff' %}
+
+<h2 class="section-title">
+    <i class="fa-solid fa-wallet"></i>
+    Quản lý tài chính
+</h2>
+
+<div class="dashboard-grid">
+
+    <a class="dashboard-card"
+       href="{% url 'finance:invoice_list' %}">
+
+        <div class="feature-icon icon-green">
+            <i class="fa-solid fa-wallet"></i>
+        </div>
+
+        <h3>Quản lý học phí</h3>
+
+        <p>Theo dõi hóa đơn và thanh toán.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+
+    <a class="dashboard-card"
+       href="{% url 'finance:payroll_list' %}">
+
+        <div class="feature-icon icon-purple">
+            <i class="fa-solid fa-money-bill-wave"></i>
+        </div>
+
+        <h3>Lương giáo viên</h3>
+
+        <p>Quản lý bảng lương giảng dạy.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+
+    <a class="dashboard-card"
+       href="{% url 'finance:dashboard' %}">
+
+        <div class="feature-icon icon-cyan">
+            <i class="fa-solid fa-chart-column"></i>
+        </div>
+
+        <h3>Thống kê tài chính</h3>
+
+        <p>Theo dõi tình hình thu và chi.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+</div>
+
+{% endif %}
+
+
+<!-- CONG THONG TIN HOC VIEN -->
+
+{% if role == 'admin' or role == 'staff' or role == 'student' %}
+
+<h2 class="section-title">
+    <i class="fa-solid fa-graduation-cap"></i>
+    Cổng thông tin học viên
+</h2>
+
+<div class="dashboard-grid">
+
+    <a class="dashboard-card"
+       href="{% url 'attendance:student_portal' %}">
+
+        <div class="feature-icon icon-blue">
+            <i class="fa-solid fa-book-open-reader"></i>
+        </div>
+
+        <h3>Thời khóa biểu &amp; Điểm số</h3>
+
+        <p>Xem lịch học, điểm kiểm tra và tỷ lệ chuyên cần.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+</div>
+
+{% endif %}
+
+
+<!-- QUAN LY HE THONG -->
+
+{% if role == 'admin' %}
+
+<h2 class="section-title">
+    <i class="fa-solid fa-gear"></i>
+    Quản lý hệ thống
+</h2>
+
+<div class="dashboard-grid">
+
+    <a class="dashboard-card"
+       href="{% url 'user_accounts:user_list_admin' %}">
+
+        <div class="feature-icon icon-purple">
+            <i class="fa-solid fa-users-gear"></i>
+        </div>
+
+        <h3>Quản lý tài khoản</h3>
+
+        <p>Quản lý người dùng và vai trò.</p>
+
+        <span class="card-link">
+            Truy cập <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+</div>
+
+{% endif %}
+
+
+<footer class="dashboard-footer">
+    © 2026 - Nhóm 24 | Hệ thống quản lý trung tâm học thêm
+</footer>
+
+{% endblock %}

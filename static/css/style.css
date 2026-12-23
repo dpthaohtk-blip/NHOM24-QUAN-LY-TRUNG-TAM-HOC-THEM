@@ -1,0 +1,616 @@
+
+/* =========================
+   1. MAU SAC CHU DAO
+========================= */
+:root {
+    --primary: #2563eb;
+    --primary-dark: #1d4ed8;
+    --primary-light: #dbeafe;
+    --background: #eff6ff;
+    --white: #ffffff;
+    --text: #1e293b;
+    --muted: #64748b;
+    --border: #dbe4f0;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --radius: 12px;
+    --shadow: 0 4px 15px rgba(37, 99, 235, 0.08);
+}
+
+/* =========================
+   2. CAU HINH CHUNG
+========================= */
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: var(--background);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+a {
+    text-decoration: none;
+    color: var(--primary);
+}
+
+/* =========================
+   3. BO CUC WEBSITE
+========================= */
+.app-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    margin-left: 250px;
+}
+
+.page-content {
+    padding: 28px;
+}
+
+/* =========================
+   4. THANH MENU BEN TRAI
+========================= */
+.sidebar {
+    width: 250px;
+    height: 100vh;
+    position: fixed;
+    top: 0;
+    left: 0;
+    background: var(--white);
+    border-right: 1px solid var(--border);
+    padding: 22px 15px;
+    overflow-y: auto;
+    z-index: 100;
+}
+
+.sidebar-brand {
+    color: var(--primary-dark);
+    font-size: 20px;
+    font-weight: 700;
+    padding: 12px;
+    margin-bottom: 25px;
+}
+
+.sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    margin-bottom: 6px;
+    border-radius: 9px;
+    color: var(--text);
+    transition: 0.2s;
+}
+
+.sidebar a:hover,
+.sidebar a.active {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+}
+
+/* =========================
+   5. THANH TIEU DE
+========================= */
+.topbar {
+    background: var(--white);
+    padding: 18px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    border-bottom: 1px solid var(--border);
+}
+
+.topbar-title {
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.topbar-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+/* =========================
+   6. THE NOI DUNG
+========================= */
+.card {
+    background: var(--white);
+    padding: 24px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+}
+
+.card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.page-title {
+    font-size: 26px;
+    font-weight: 700;
+    margin: 0 0 20px;
+}
+
+.welcome-banner {
+    background: linear-gradient(120deg, #dbeafe, #bfdbfe);
+    padding: 26px;
+    border-radius: var(--radius);
+    color: var(--primary-dark);
+    margin-bottom: 24px;
+}
+
+/* =========================
+   7. NUT CHUC NANG
+========================= */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.btn:hover {
+    filter: brightness(0.93);
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-success {
+    background: var(--success);
+    color: white;
+}
+
+.btn-warning {
+    background: var(--warning);
+    color: white;
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: white;
+}
+
+.btn-secondary {
+    background: #e2e8f0;
+    color: var(--text);
+}
+
+/* =========================
+   8. BANG DU LIEU
+========================= */
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--white);
+}
+
+table th {
+    background: var(--primary-light);
+    color: var(--primary-dark);
+    padding: 14px;
+    text-align: left;
+    font-weight: 600;
+}
+
+table td {
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--border);
+}
+
+table tbody tr:hover {
+    background: #f8faff;
+}
+
+/* =========================
+   9. BIEU MAU NHAP LIEU
+========================= */
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 7px;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),
+select,
+textarea {
+    width: 100%;
+    padding: 11px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: white;
+    color: var(--text);
+    font: inherit;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--primary-light);
+    border-color: var(--primary);
+}
+
+/* =========================
+   10. TRANG THAI
+========================= */
+.badge {
+    display: inline-block;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.badge-success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.badge-warning {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.badge-danger {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-info {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+/* =========================
+   11. THONG BAO
+========================= */
+.alert {
+    padding: 14px 18px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+}
+
+.alert-success {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.alert-error,
+.alert-danger {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* =========================
+   12. GIAO DIEN DI DONG
+========================= */
+@media (max-width: 768px) {
+    .app-layout {
+        display: block;
+    }
+
+    .sidebar {
+        position: relative;
+        width: 100%;
+        height: auto;
+    }
+
+    .main-content {
+        margin-left: 0;
+    }
+
+    .page-content {
+        padding: 15px;
+    }
+
+    .topbar {
+        padding: 15px;
+        flex-wrap: wrap;
+    }
+
+    .card-grid,
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* =========================
+   13. BO SUNG THANH MENU
+========================= */
+
+.menu-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: #94a3b8;
+    letter-spacing: 0.8px;
+    padding: 18px 15px 8px;
+}
+
+.sidebar-menu a {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.sidebar-menu a i {
+    width: 20px;
+    text-align: center;
+    color: #2563eb;
+}
+
+.sidebar-menu a.active {
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-weight: 600;
+    border-left: 3px solid #2563eb;
+}
+
+.logout-form {
+    margin-top: 8px;
+}
+
+.logout-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 15px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: #dc2626;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    text-align: left;
+}
+
+.logout-btn:hover {
+    background: #fee2e2;
+}
+
+.logout-btn i {
+    width: 20px;
+    text-align: center;
+}
+
+.sidebar::-webkit-scrollbar {
+    width: 5px;
+}
+
+.sidebar::-webkit-scrollbar-thumb {
+    background: #bfdbfe;
+    border-radius: 10px;
+}
+
+/* =========================
+   14. TRANG TONG QUAN
+========================= */
+
+.dashboard-welcome {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    padding: 32px;
+    background: linear-gradient(
+        120deg,
+        #dbeafe,
+        #bfdbfe,
+        #e0f2fe
+    );
+}
+
+.welcome-label {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    color: #2563eb;
+}
+
+.dashboard-welcome h1 {
+    margin: 10px 0;
+    font-size: 30px;
+    color: #1e40af;
+}
+
+.dashboard-welcome p {
+    color: #475569;
+    margin: 0 0 18px;
+}
+
+.welcome-icon {
+    font-size: 100px;
+    color: #2563eb;
+    opacity: 0.22;
+    padding: 10px 30px;
+}
+
+.role-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 16px;
+    background: #ffffff;
+    color: #1d4ed8;
+    border-radius: 30px;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+/* Tieu de tung nhom chuc nang */
+
+.section-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #1e3a5f;
+    font-size: 21px;
+    margin: 30px 0 18px;
+}
+
+.section-title i {
+    color: #2563eb;
+}
+
+/* Luoi chuc nang */
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.dashboard-card {
+    display: flex;
+    flex-direction: column;
+    background: #ffffff;
+    border: 1px solid #dbe4f0;
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 4px 15px rgba(37, 99, 235, 0.06);
+    color: #1e293b;
+    transition: 0.25s ease;
+}
+
+.dashboard-card:hover {
+    transform: translateY(-5px);
+    border-color: #93c5fd;
+    box-shadow: 0 10px 25px rgba(37, 99, 235, 0.12);
+}
+
+.dashboard-card h3 {
+    font-size: 17px;
+    color: #1e3a5f;
+    margin: 16px 0 8px;
+}
+
+.dashboard-card p {
+    font-size: 14px;
+    color: #64748b;
+    margin: 0 0 20px;
+    flex: 1;
+}
+
+/* Bieu tuong chuc nang */
+
+.feature-icon {
+    width: 55px;
+    height: 55px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 14px;
+    font-size: 23px;
+}
+
+.icon-blue {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.icon-purple {
+    background: #ede9fe;
+    color: #7c3aed;
+}
+
+.icon-green {
+    background: #dcfce7;
+    color: #16a34a;
+}
+
+.icon-orange {
+    background: #ffedd5;
+    color: #ea580c;
+}
+
+.icon-cyan {
+    background: #cffafe;
+    color: #0891b2;
+}
+
+.card-link {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #2563eb;
+}
+
+/* Chan trang */
+
+.dashboard-footer {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 13px;
+    margin-top: 35px;
+    padding: 20px 0;
+    border-top: 1px solid #dbe4f0;
+}
+
+/* Tu dong dieu chinh theo man hinh */
+
+@media (max-width: 1200px) {
+    .dashboard-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .dashboard-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .dashboard-welcome {
+        padding: 22px;
+    }
+
+    .dashboard-welcome h1 {
+        font-size: 24px;
+    }
+
+    .welcome-icon {
+        display: none;
+    }
+}
