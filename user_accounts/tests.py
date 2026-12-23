@@ -47,3 +47,27 @@ class UserAccountsAuthTests(TestCase):
             },
         )
         self.assertRedirects(response, reverse("user_accounts:password_change_done"))
+
+    def test_admin_can_create_and_toggle_lock_user(self):
+        """Admin có thể tạo tài khoản mới và khóa/mở khóa tài khoản trực tiếp trên trang Quản lý tài khoản."""
+        self.client.login(username="admin_test", password="OldPassword123!")
+        resp = self.client.post(
+            reverse("user_accounts:user_list_admin"),
+            {
+                "action": "create",
+                "username": "staff_new",
+                "password": "StaffPassword123!",
+                "role": "staff",
+            },
+        )
+        self.assertRedirects(resp, reverse("user_accounts:user_list_admin"))
+        created = User.objects.get(username="staff_new")
+        self.assertEqual(created.userprofile.role, "staff")
+        self.assertTrue(created.is_active)
+
+        self.client.post(
+            reverse("user_accounts:user_list_admin"),
+            {"action": "toggle_active", "user_id": created.id},
+        )
+        created.refresh_from_db()
+        self.assertFalse(created.is_active)
