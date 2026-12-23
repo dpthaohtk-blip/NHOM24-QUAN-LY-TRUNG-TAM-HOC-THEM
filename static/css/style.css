@@ -1950,3 +1950,120 @@ textarea:focus {
     }
 
 }
+
+/* =========================
+   27. QUAN LY BANG LUONG
+========================= */
+
+.payroll-info-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    margin: 15px 0 24px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    color: #1e40af;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.payroll-info-box i {
+    font-size: 20px;
+}
+
+.payroll-table {
+    min-width: 1350px;
+}
+
+.payroll-salary {
+    color: #15803d;
+    font-weight: 700;
+    font-size: 15px;
+    white-space: nowrap;
+}
+
+.payroll-status-form {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.payroll-status-form select {
+    min-width: 145px;
+    padding: 9px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #334155;
+}
+
+.payroll-status-form button {
+    white-space: nowrap;
+}
+
+
+/* =========================
+   28. THU NHAP GIAO VIEN
+========================= */
+
+.teacher-specialization {
+    margin-top: 10px !important;
+    font-size: 14px;
+    color: #64748b;
+}
+
+.income-table {
+    min-width: 650px;
+}
+
+.income-table td {
+    vertical-align: middle;
+}
+
+.income-table td i {
+    color: #2563eb;
+}
+
+.finance-form-grid input[type="month"],
+.finance-form-grid input[type="number"],
+.finance-form-grid input[type="date"],
+.form-grid input[type="month"],
+.form-grid input[type="number"] {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.finance-form-grid input:focus,
+.form-grid input:focus,
+.payroll-status-form select:focus {
+    outline: none;
+    border-color: #60a5fa;
+    box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.15);
+}
+
+
+/* RESPONSIVE */
+
+@media (max-width: 768px) {
+
+    .payroll-info-box {
+        padding: 12px;
+        align-items: flex-start;
+    }
+
+    .payroll-status-form {
+        flex-wrap: wrap;
+    }
+
+    .teacher-specialization {
+        font-size: 13px;
+    }
+
+}
