@@ -877,3 +877,53 @@ textarea:focus {
         padding: 20px;
     }
 }
+
+/* =========================
+   16. QUAN LY GIAO VIEN
+========================= */
+
+.teacher-filter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 18px;
+}
+
+.teacher-rate {
+    color: #2563eb;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.teacher-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.teacher-status.status-active {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.teacher-status.status-inactive {
+    background: #f1f5f9;
+    color: #64748b;
+}
+
+@media (max-width: 768px) {
+
+    .teacher-filter {
+        grid-template-columns: 1fr;
+    }
+
+    .teacher-filter .button-group {
+        justify-content: flex-start;
+    }
+
+}
