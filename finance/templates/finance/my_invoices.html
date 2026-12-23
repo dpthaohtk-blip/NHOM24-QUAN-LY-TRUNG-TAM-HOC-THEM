@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Học phí của tôi</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+<div class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h2 class="mb-1">Học phí & Lịch sử thanh toán</h2>
+            {% if student_profile %}
+                <div class="text-muted">
+                    Học viên: <strong>{{ student_profile.full_name }}</strong> ({{ student_profile.student_code }})
+                </div>
+            {% endif %}
+        </div>
+        <a href="{% url 'user_accounts:home' %}" class="btn btn-outline-primary">← Quay lại Trang chủ</a>
+    </div>
+
+    {% if not student_profile %}
+        <div class="alert alert-warning">
+            Tài khoản <strong>{{ request.user.username }}</strong> chưa được liên kết với hồ sơ học viên nào.
+            Vui lòng liên hệ nhân viên trung tâm để cập nhật tài khoản đăng nhập vào hồ sơ học viên của bạn.
+        </div>
+    {% else %}
+        <!-- 3 thẻ tổng hợp công nợ cá nhân -->
+        <div class="row g-3 mb-4">
+            <div class="col-md-4">
+                <div class="card border-primary h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Tổng học phí phải đóng</div>
+                        <h4 class="text-primary mb-0">{{ summary.total_expected|floatformat:0 }} đ</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-success h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Tổng đã thanh toán</div>
+                        <h4 class="text-success mb-0">{{ summary.total_collected|floatformat:0 }} đ</h4>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card border-danger h-100">
+                    <div class="card-body">
+                        <div class="text-muted small">Còn phải đóng</div>
+                        <h4 class="text-danger mb-0">{{ summary.total_remaining|floatformat:0 }} đ</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bộ lọc kỳ thu / trạng thái -->
+        <form method="get" class="row g-2 mb-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label" for="month-filter">Kỳ thu</label>
+                <input id="month-filter" type="month" name="month" value="{{ month_filter }}" class="form-control">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label" for="status-filter">Trạng thái</label>
+                <select id="status-filter" name="status" class="form-select">
+                    <option value="">-- Tất cả trạng thái --</option>
+                    <option value="UNPAID" {% if status_filter == 'UNPAID' %}selected{% endif %}>Chưa thanh toán</option>
+                    <option value="PARTIAL" {% if status_filter == 'PARTIAL' %}selected{% endif %}>Thanh toán một phần</option>
+                    <option value="PAID" {% if status_filter == 'PAID' %}selected{% endif %}>Đã thanh toán</option>
+                    <option value="OVERDUE" {% if status_filter == 'OVERDUE' %}selected{% endif %}>Quá hạn</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-secondary w-100">Lọc</button>
+            </div>
+            <div class="col-md-2">
+                <a href="{% url 'finance:my_invoices' %}" class="btn btn-outline-secondary w-100">Xóa lọc</a>
+            </div>
+        </form>
+
+        <!-- Bảng hóa đơn & lịch sử đóng tiền -->
+        <div class="card">
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover align-middle mb-0 bg-white">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Mã HĐ</th>
+                            <th>Lớp học</th>
+                            <th>Kỳ thu</th>
+                            <th>Phải đóng</th>
+                            <th>Đã đóng</th>
+                            <th>Còn nợ</th>
+                            <th>Hạn đóng</th>
+                            <th>Trạng thái</th>
+                            <th>Lịch sử giao dịch</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for inv in invoices %}
+                        <tr>
+                            <td><strong>{{ inv.invoice_code }}</strong></td>
+                            <td>{{ inv.class_name }}</td>
+                            <td>{{ inv.billing_month }}</td>
+                            <td>{{ inv.total_amount|floatformat:0 }} đ</td>
+                            <td>{{ inv.paid_amount|floatformat:0 }} đ</td>
+                            <td class="text-danger fw-bold">{{ inv.remaining_amount|floatformat:0 }} đ</td>
+                            <td>{{ inv.due_date|date:"d/m/Y" }}</td>
+                            <td>
+                                {% if inv.status == 'PAID' %}
+                                    <span class="badge bg-success">Đã thanh toán</span>
+                                {% elif inv.status == 'PARTIAL' %}
+                                    <span class="badge bg-warning text-dark">Một phần</span>
+                                {% elif inv.status == 'OVERDUE' %}
+                                    <span class="badge bg-danger">Quá hạn</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">Chưa thanh toán</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% for p in inv.payments.all %}
+                                    <div class="small">
+                                        • {{ p.payment_date|date:"d/m/Y H:i" }}:
+                                        <strong>{{ p.amount|floatformat:0 }} đ</strong>
+                                        ({{ p.get_payment_method_display }})
+                                    </div>
+                                {% empty %}
+                                    <span class="text-muted small">Chưa có giao dịch</span>
+                                {% endfor %}
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="9" class="text-center py-4 text-muted">
+                                Bạn chưa có hóa đơn học phí nào{% if month_filter or status_filter %} phù hợp với bộ lọc{% endif %}.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    {% endif %}
+</div>
+</body>
+</html>
