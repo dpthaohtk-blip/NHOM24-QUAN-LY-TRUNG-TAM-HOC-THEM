@@ -101,6 +101,18 @@
         {% if request.user.is_superuser or role == 'admin' or role == 'staff' or role == 'student' %}
 
         <div class="menu-label">HỌC TẬP</div>
+           {% if role == 'student' %}
+
+            <a href="{% url 'finance:my_invoices' %}"
+                class="{% if request.resolver_match.view_name == 'finance:my_invoices' %}active{% endif %}">
+
+                <i class="fa-solid fa-wallet"></i>
+
+                 Học phí của tôi
+
+            </a>
+
+             {% endif %}
 
         <a href="{% url 'attendance:student_portal' %}"
            class="{% if request.resolver_match.view_name == 'attendance:student_portal' %}active{% endif %}">

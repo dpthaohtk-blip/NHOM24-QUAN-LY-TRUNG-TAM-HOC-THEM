@@ -338,6 +338,30 @@ Trang tổng quan | Nhóm 24
         </span>
 
     </a>
+        {% if role == 'student' %}
+
+        <a class="dashboard-card"
+            href="{% url 'finance:my_invoices' %}">
+
+          <div class="feature-icon icon-blue">
+              <i class="fa-solid fa-wallet"></i>
+        </div>
+
+        <h3>Học phí của tôi</h3>
+
+        <p>
+            Tra cứu học phí, công nợ
+            và lịch sử thanh toán cá nhân.
+        </p>
+
+        <span class="card-link">
+            Truy cập
+            <i class="fa-solid fa-arrow-right"></i>
+        </span>
+
+    </a>
+
+    {% endif %}
 
 </div>
 
