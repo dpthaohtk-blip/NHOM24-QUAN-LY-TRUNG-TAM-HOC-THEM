@@ -577,6 +577,56 @@ def finance_dashboard(request):
     }
     return render(request, "finance/dashboard.html", context)
 
+@role_required(allowed_roles=['student'])
+def my_invoices(request):
+    """Trang tra cứu học phí, công nợ và lịch sử thanh toán dành riêng cho Học viên."""
+    student_profile = getattr(request.user, 'student_profile', None)
+    month_filter = request.GET.get('month', '').strip()
+    status_filter = request.GET.get('status', '').strip()
+
+    # Trường hợp tài khoản học viên chưa được gắn với hồ sơ StudentProfile -> hiển thị thông báo an toàn
+    if student_profile is None:
+        return render(
+            request,
+            'finance/my_invoices.html',
+            {
+                'student_profile': None,
+                'invoices': Invoice.objects.none(),
+                'summary': {'total_expected': 0, 'total_collected': 0, 'total_remaining': 0},
+                'month_filter': month_filter,
+                'status_filter': status_filter,
+            },
+        )
+
+    # Chỉ lọc đúng hóa đơn thuộc mã học viên của người dùng đang đăng nhập
+    invoices = (
+        Invoice.objects
+        .prefetch_related('payments')
+        .filter(student_code=student_profile.student_code)
+    )
+    if month_filter:
+        invoices = invoices.filter(billing_month=month_filter)
+    if status_filter:
+        invoices = invoices.filter(status=status_filter)
+
+    summary = invoices.aggregate(
+        total_expected=Sum('total_amount', default=0),
+        total_collected=Sum('paid_amount', default=0),
+        total_remaining=Sum(
+            Greatest(F('total_amount') - F('paid_amount'), Decimal('0')),
+            default=0,
+        ),
+    )
+
+    return render(
+        request,
+        'finance/my_invoices.html',
+        {
+            'student_profile': student_profile,
+            'invoices': invoices,
+            'summary': summary,
+            'month_filter': month_filter,
+            'status_filter': status_filter,
 
 @role_required(allowed_roles=["admin", "staff", "student"])
 def invoice_receipt(request, invoice_id):
