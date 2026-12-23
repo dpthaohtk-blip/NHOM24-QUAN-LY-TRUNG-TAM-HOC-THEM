@@ -74,6 +74,13 @@ class Payment(models.Model):
         self.invoice.paid_amount = total_paid
         self.invoice.save()
 
+    def delete(self, *args, **kwargs):
+        invoice = self.invoice
+        super().delete(*args, **kwargs)
+        # Khi xóa phiếu thu, tính lại tổng tiền đã đóng và trạng thái hóa đơn
+        invoice.paid_amount = sum(p.amount for p in invoice.payments.all())
+        invoice.save()
+
     def __str__(self):
         return f"Thu {self.amount}đ - {self.invoice.invoice_code}"
 

@@ -305,19 +305,27 @@ def enrollment_transfer_view(request, pk):
                 )
                 return redirect("catalog:enrollment_transfer", pk=enrollment.pk)
 
-            enrollment.status = "transferred"
-            enrollment.note = f"{note_text} -> {target_class.code}"
-            enrollment.save()
+            from django.db import transaction
 
-            new_enroll, created = Enrollment.objects.get_or_create(
-                course_class=target_class,
-                student=enrollment.student,
-                defaults={"status": "active", "note": f"Chuyển đến từ {enrollment.course_class.code}"},
-            )
-            if not created:
-                new_enroll.status = "active"
-                new_enroll.note = f"Chuyển đến từ {enrollment.course_class.code}"
-                new_enroll.save()
+            with transaction.atomic():
+                enrollment.status = "transferred"
+                enrollment.note = f"{note_text} -> {target_class.code}"
+                enrollment.save()
+
+                new_enroll, created = Enrollment.objects.get_or_create(
+                    course_class=target_class,
+                    student=enrollment.student,
+                    defaults={
+                        "status": "active",
+                        "discount_percent": enrollment.discount_percent,
+                        "note": f"Chuyển đến từ {enrollment.course_class.code}",
+                    },
+                )
+                if not created:
+                    new_enroll.status = "active"
+                    new_enroll.discount_percent = enrollment.discount_percent
+                    new_enroll.note = f"Chuyển đến từ {enrollment.course_class.code}"
+                    new_enroll.save()
 
             messages.success(request, f"Đã chuyển {enrollment.student} sang lớp {target_class.code}.")
             return redirect("catalog:class_detail", pk=source_class_id)

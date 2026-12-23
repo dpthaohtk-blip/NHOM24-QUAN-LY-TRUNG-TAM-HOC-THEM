@@ -74,6 +74,20 @@
         </tbody>
       </table>
 
+      {% if invoice.remaining_amount > 0 %}
+      <div class="text-center my-4 p-3 border rounded bg-light">
+        <div class="fw-bold mb-2">Quét mã VietQR để thanh toán học phí còn lại</div>
+        <img
+          src="https://img.vietqr.io/image/MB-0123456789-compact2.png?amount={{ invoice.remaining_amount|floatformat:0 }}&addInfo={{ invoice.invoice_code|urlencode }}%20{{ invoice.student_code|urlencode }}"
+          alt="VietQR {{ invoice.invoice_code }}"
+          style="max-width: 220px;"
+        >
+        <div class="small text-muted mt-1">
+          Nội dung CK: <strong>{{ invoice.invoice_code }} {{ invoice.student_code }}</strong> — Số tiền: <strong>{{ invoice.remaining_amount|floatformat:0 }} đ</strong>
+        </div>
+      </div>
+      {% endif %}
+
       <div class="row text-center mt-5 pt-2">
         <div class="col-6">
           <strong>Người nộp tiền</strong>

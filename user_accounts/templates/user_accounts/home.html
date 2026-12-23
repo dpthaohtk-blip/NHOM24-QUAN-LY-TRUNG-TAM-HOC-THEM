@@ -297,6 +297,12 @@
             <div class="grid">
 
                 <a class="card"
+                   href="{% url 'catalog:student_list' %}">
+                    <h3>Quản lý học viên</h3>
+                    <p>Hồ sơ học viên, phụ huynh và lọc theo trường/khối.</p>
+                </a>
+
+                <a class="card"
                    href="{% url 'catalog:teacher_list' %}">
                     <h3>Quản lý giáo viên</h3>
                     <p>Hồ sơ chuyên môn, bằng cấp và đơn giá dạy.</p>
@@ -360,7 +366,10 @@
             <h2>Chức năng giảng dạy</h2>
 
             <div class="grid">
-
+                <a class="card" href="{% url 'attendance:score_entry' %}">
+                   <h3>Nhập bảng điểm</h3>
+                   <p>Nhập điểm kiểm tra định kỳ và nhận xét học viên.</p>
+                </a>
                 <a class="card" href="{% url 'attendance:session_list' %}">
                     <h3>Sổ điểm danh</h3>
                     <p>Điểm danh nhanh theo từng buổi học.</p>
