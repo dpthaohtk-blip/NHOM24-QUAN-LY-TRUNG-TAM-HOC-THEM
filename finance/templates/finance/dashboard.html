@@ -332,7 +332,9 @@
         document.getElementById("chart-payroll-data").textContent
     );
 
-    new Chart(document.getElementById("financeChart"), {
+    const ctx = document.getElementById("financeChart");
+
+    new Chart(ctx, {
 
         type: "bar",
 
