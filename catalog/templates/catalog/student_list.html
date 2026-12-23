@@ -1,439 +1,249 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý hồ sơ học viên</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+{% extends 'base.html' %}
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f0f5fb;
-            color: #21354d;
-        }
+{% block title %}
+Quản lý học viên
+{% endblock %}
 
-        header {
-            background: #123b70;
-            color: white;
-            padding: 22px 35px;
-        }
+{% block content %}
 
-        header h2 {
-            margin: 0;
-            font-size: 22px;
-        }
+<!-- TIEU DE TRANG -->
 
-        nav {
-            background: white;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 10px;
-            padding: 12px 25px;
-            border-bottom: 1px solid #dbe5ef;
-        }
+<section class="welcome-banner page-banner">
+    <div>
+        <h1>Quản lý hồ sơ học viên</h1>
+        <p>Tra cứu và cập nhật thông tin học viên trong trung tâm.</p>
+    </div>
 
-        nav a {
-            color: #37516d;
-            text-decoration: none;
-            padding: 12px 18px;
-            border-radius: 8px;
-            font-weight: bold;
-        }
+    <i class="fa-solid fa-user-graduate banner-icon"></i>
+</section>
 
-        nav a:hover,
-        nav a.active {
-            background: #e2eeff;
-            color: #1756a9;
-        }
 
-        .container {
-            max-width: 1500px;
-            margin: 30px auto;
-            padding: 0 25px;
-        }
+<!-- THONG KE -->
 
-        .page-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin-bottom: 24px;
-        }
+<div class="card statistic-card">
 
-        h1 {
-            color: #123b70;
-            margin: 0 0 8px;
-        }
+    <div class="feature-icon icon-blue">
+        <i class="fa-solid fa-users"></i>
+    </div>
 
-        .subtitle {
-            color: #64748b;
-            margin: 0;
-        }
+    <div>
+        <p>Số học viên trong danh sách</p>
+        <strong>{{ students|length }}</strong>
+    </div>
 
-        .btn {
-            display: inline-block;
-            padding: 12px 17px;
-            border-radius: 8px;
-            border: none;
-            text-decoration: none;
-            font-size: 14px;
-            font-weight: bold;
-            cursor: pointer;
-            white-space: nowrap;
-        }
+</div>
 
-        .btn-primary {
-            background: #1765c1;
-            color: white;
-        }
 
-        .btn-primary:hover {
-            background: #124e96;
-        }
+<!-- TIM KIEM VA BO LOC -->
 
-        .btn-reset {
-            background: #e2e8f0;
-            color: #475569;
-        }
+<div class="card">
 
-        .btn-edit {
-            background: #fff3db;
-            color: #946009;
-        }
+    <h2 class="section-title">
+        <i class="fa-solid fa-filter"></i>
+        Tìm kiếm và bộ lọc
+    </h2>
 
-        .btn-delete {
-            background: #fee2e2;
-            color: #b91c1c;
-        }
+    <form method="get" class="filter-grid">
 
-        .filter-box {
-            background: white;
-            border-radius: 12px;
-            padding: 22px;
-            margin-bottom: 24px;
-            box-shadow: 0 3px 12px #183c7010;
-        }
+        <div>
+            <label for="q">Tìm kiếm</label>
 
-        .filter-form {
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr auto auto;
-            align-items: end;
-            gap: 14px;
-        }
+            <input type="text"
+                   id="q"
+                   name="q"
+                   value="{{ q }}"
+                   placeholder="Mã, tên học viên, phụ huynh...">
+        </div>
 
-        label {
-            display: block;
-            margin-bottom: 8px;
-            font-size: 14px;
-            font-weight: bold;
-            color: #334155;
-        }
+        <div>
+            <label for="school">Trường học</label>
 
-        input, select {
-            width: 100%;
-            padding: 12px;
-            background: #f8fbff;
-            border: 1px solid #cbdcf0;
-            border-radius: 8px;
-            font-size: 14px;
-            color: #21354d;
-        }
+            <select id="school" name="school">
 
-        input:focus, select:focus {
-            outline: 2px solid #9ec5f5;
-            border-color: #4e91dc;
-        }
+                <option value="">Tất cả trường</option>
 
-        .summary {
-            background: white;
-            border-left: 5px solid #1765c1;
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 24px;
-        }
+                {% for sc in schools %}
 
-        .summary strong {
-            color: #1765c1;
-            font-size: 28px;
-        }
+                    <option value="{{ sc }}"
+                        {% if sc == selected_school %}
+                            selected
+                        {% endif %}>
+                        {{ sc }}
+                    </option>
 
-        .table-box {
-            background: white;
-            border-radius: 12px;
-            overflow-x: auto;
-            box-shadow: 0 4px 18px #183c7010;
-        }
+                {% endfor %}
 
-        table {
-            width: 100%;
-            min-width: 1050px;
-            border-collapse: collapse;
-        }
+            </select>
+        </div>
 
-        th {
-            background: #18559a;
-            color: white;
-            padding: 17px 14px;
-            text-align: left;
-            font-size: 14px;
-        }
+        <div>
+            <label for="grade">Khối lớp</label>
 
-        td {
-            padding: 17px 14px;
-            border-bottom: 1px solid #e8eef5;
-            font-size: 14px;
-        }
+            <select id="grade" name="grade">
 
-        tbody tr:hover {
-            background: #f2f7ff;
-        }
+                <option value="">Tất cả khối lớp</option>
 
-        .student-name {
-            color: #1756a9;
-            font-weight: bold;
-        }
+                {% for val, label in grade_choices %}
 
-        .actions {
-            display: flex;
-            gap: 7px;
-        }
+                    <option value="{{ val }}"
+                        {% if val == selected_grade %}
+                            selected
+                        {% endif %}>
+                        {{ label }}
+                    </option>
 
-        .empty {
-            color: #64748b;
-            text-align: center;
-            padding: 50px 20px;
-        }
+                {% endfor %}
 
-        .message {
-            background: #dcfce7;
-            color: #166534;
-            padding: 14px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-        }
+            </select>
+        </div>
 
-        @media (max-width: 1000px) {
-            .filter-form {
-                grid-template-columns: repeat(2, minmax(0, 1fr));
-            }
-        }
+        <div class="button-group">
 
-        @media (max-width: 600px) {
-            .filter-form {
-                grid-template-columns: 1fr;
-            }
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Tìm kiếm
+            </button>
 
-            .container {
-                padding: 0 15px;
-            }
+            <a class="btn btn-secondary"
+               href="{% url 'catalog:student_list' %}">
 
-            h1 {
-                font-size: 25px;
-            }
-        }
-    </style>
-</head>
+                <i class="fa-solid fa-rotate-right"></i>
+                Xóa bộ lọc
 
-<body>
-
-    <header>
-        <h2>HỆ THỐNG QUẢN LÝ TRUNG TÂM HỌC THÊM</h2>
-    </header>
-
-    <nav>
-        <a href="/">Trang chủ</a>
-
-        <a class="active" href="{% url 'catalog:student_list' %}">
-            Học viên
-        </a>
-
-        <a href="{% url 'catalog:subject_list' %}">
-            Môn học
-        </a>
-
-        <a href="{% url 'catalog:room_list' %}">
-            Phòng học
-        </a>
-
-        <a href="{% url 'catalog:class_list' %}">
-            Lớp học
-        </a>
-    </nav>
-
-    <main class="container">
-
-        <div class="page-header">
-            <div>
-                <h1>Quản lý hồ sơ học viên</h1>
-
-                <p class="subtitle">
-                    Tra cứu và cập nhật thông tin học viên
-                </p>
-            </div>
-
-            <a class="btn btn-primary"
-               href="{% url 'catalog:student_create' %}">
-                + Thêm học viên
             </a>
-        </div>
-
-        <div class="summary">
-            <p>Số học viên trong danh sách</p>
-            <strong>{{ students|length }}</strong>
-        </div>
-
-        <div class="filter-box">
-
-            <form method="get" class="filter-form">
-
-                <div>
-                    <label for="q">Tìm kiếm</label>
-
-                    <input type="text"
-                           id="q"
-                           name="q"
-                           value="{{ q }}"
-                           placeholder="Mã, tên học viên, phụ huynh...">
-                </div>
-
-                <div>
-                    <label for="school">Trường học</label>
-
-                    <select id="school" name="school">
-                        <option value="">Tất cả trường</option>
-
-                        {% for sc in schools %}
-                            <option value="{{ sc }}"
-                                {% if sc == selected_school %}
-                                    selected
-                                {% endif %}>
-                                {{ sc }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div>
-                    <label for="grade">Khối lớp</label>
-
-                    <select id="grade" name="grade">
-                        <option value="">Tất cả khối lớp</option>
-
-                        {% for val, label in grade_choices %}
-                            <option value="{{ val }}"
-                                {% if val == selected_grade %}
-                                    selected
-                                {% endif %}>
-                                {{ label }}
-                            </option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <button type="submit"
-                        class="btn btn-primary">
-                    Tìm kiếm
-                </button>
-
-                <a class="btn btn-reset"
-                   href="{% url 'catalog:student_list' %}">
-                    Xóa bộ lọc
-                </a>
-
-            </form>
 
         </div>
 
-        {% for msg in messages %}
-            <div class="message">{{ msg }}</div>
-        {% endfor %}
+    </form>
 
-        <div class="table-box">
+</div>
 
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mã HV</th>
-                        <th>Họ và tên</th>
-                        <th>Ngày sinh</th>
-                        <th>Trường học</th>
-                        <th>Khối lớp</th>
-                        <th>Phụ huynh</th>
-                        <th>SĐT phụ huynh</th>
-                        <th>Thao tác</th>
-                    </tr>
-                </thead>
 
-                <tbody>
+<!-- DANH SACH HOC VIEN -->
 
-                    {% for st in students %}
+<div class="card">
 
-                    <tr>
-                        <td>{{ st.student_code }}</td>
+    <div class="page-toolbar">
 
-                        <td class="student-name">
-                            {{ st.full_name }}
-                        </td>
+        <h2>
+            <i class="fa-solid fa-list"></i>
+            Danh sách học viên
+        </h2>
 
-                        <td>
-                            {{ st.date_of_birth|date:"d/m/Y"|default:"-" }}
-                        </td>
+        <a class="btn btn-primary"
+           href="{% url 'catalog:student_create' %}">
 
-                        <td>{{ st.school_name|default:"-" }}</td>
+            <i class="fa-solid fa-plus"></i>
+            Thêm học viên
 
-                        <td>
-                            {{ st.get_grade_level_display|default:"-" }}
-                        </td>
+        </a>
 
-                        <td>
-                            {{ st.parent_name }}
+    </div>
 
-                            {% if st.parent_relation %}
-                                ({{ st.parent_relation }})
-                            {% endif %}
-                        </td>
+    <div class="table-responsive">
 
-                        <td>{{ st.parent_phone }}</td>
+        <table class="data-table">
 
-                        <td>
-                            <div class="actions">
+            <thead>
+                <tr>
+                    <th>Mã HV</th>
+                    <th>Họ và tên</th>
+                    <th>Ngày sinh</th>
+                    <th>Trường học</th>
+                    <th>Khối lớp</th>
+                    <th>Phụ huynh</th>
+                    <th>SĐT phụ huynh</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
 
-                                <a class="btn btn-edit"
-                                   href="{% url 'catalog:student_update' st.pk %}">
-                                    Sửa
-                                </a>
+            <tbody>
 
-                                <a class="btn btn-delete"
-                                   href="{% url 'catalog:student_delete' st.pk %}">
-                                    Xóa
-                                </a>
+                {% for st in students %}
 
-                            </div>
-                        </td>
-                    </tr>
+                <tr>
 
-                    {% empty %}
+                    <td>
+                        <span class="badge badge-info">
+                            {{ st.student_code }}
+                        </span>
+                    </td>
 
-                    <tr>
-                        <td colspan="8" class="empty">
-                            Không tìm thấy học viên phù hợp.
-                        </td>
-                    </tr>
+                    <td class="student-name">
+                        {{ st.full_name }}
+                    </td>
 
-                    {% endfor %}
+                    <td>
+                        {{ st.date_of_birth|date:"d/m/Y"|default:"-" }}
+                    </td>
 
-                </tbody>
-            </table>
+                    <td>
+                        {{ st.school_name|default:"-" }}
+                    </td>
 
-        </div>
+                    <td>
+                        {{ st.get_grade_level_display|default:"-" }}
+                    </td>
 
-    </main>
+                    <td>
+                        {{ st.parent_name }}
 
-</body>
-</html>
+                        {% if st.parent_relation %}
+                            ({{ st.parent_relation }})
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {{ st.parent_phone }}
+                    </td>
+
+                    <td>
+
+                        <div class="button-group">
+
+                            <a class="btn btn-edit"
+                               href="{% url 'catalog:student_update' st.pk %}">
+
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                Sửa
+
+                            </a>
+
+                            <a class="btn btn-delete"
+                               href="{% url 'catalog:student_delete' st.pk %}">
+
+                                <i class="fa-solid fa-trash"></i>
+                                Xóa
+
+                            </a>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="8" class="empty-state">
+
+                        <i class="fa-solid fa-folder-open"></i>
+
+                        <p>Không tìm thấy học viên phù hợp.</p>
+
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

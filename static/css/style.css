@@ -614,3 +614,266 @@ textarea:focus {
         display: none;
     }
 }
+
+/* =========================
+   15. GIAO DIEN QUAN LY
+========================= */
+
+.page-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 28px;
+    background: linear-gradient(120deg, #dbeafe, #e0f2fe);
+}
+
+.page-banner h1 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    color: #1e40af;
+}
+
+.page-banner p {
+    margin: 0;
+    color: #64748b;
+}
+
+.banner-icon {
+    font-size: 65px;
+    color: #60a5fa;
+    opacity: 0.65;
+}
+
+/* THE THONG KE */
+
+.statistic-card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    border-left: 5px solid #60a5fa;
+}
+
+.statistic-card p {
+    margin: 0;
+    color: #64748b;
+}
+
+.statistic-card strong {
+    font-size: 30px;
+    color: #2563eb;
+}
+
+/* BO LOC */
+
+.filter-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 18px;
+    align-items: end;
+}
+
+.filter-grid > .button-group {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+}
+
+.card > .section-title {
+    margin-top: 0;
+}
+
+.button-group {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* THANH CONG CU */
+
+.page-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 15px;
+    margin-bottom: 20px;
+}
+
+.page-toolbar h2 {
+    margin: 0;
+    color: #1e3a5f;
+    font-size: 21px;
+}
+
+.page-toolbar h2 i {
+    color: #2563eb;
+    margin-right: 6px;
+}
+
+/* BANG DU LIEU */
+
+.data-table {
+    min-width: 950px;
+    font-size: 14px;
+}
+
+.data-table th {
+    white-space: nowrap;
+}
+
+.data-table td {
+    vertical-align: middle;
+}
+
+.data-table .button-group {
+    flex-wrap: nowrap;
+}
+
+.student-name {
+    color: #1d4ed8;
+    font-weight: 600;
+}
+
+.btn-edit {
+    background: #fef3c7;
+    color: #92400e;
+    padding: 8px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.btn-delete {
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 8px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+.empty-state {
+    text-align: center;
+    color: #94a3b8;
+    padding: 45px 20px;
+}
+
+.empty-state i {
+    font-size: 35px;
+}
+
+/* BIEU MAU THEM VA SUA */
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 25px;
+}
+
+.form-group {
+    margin-bottom: 5px;
+    min-width: 0;
+}
+
+.required-mark {
+    color: #dc2626;
+}
+
+.help-text {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 6px;
+}
+
+.field-error {
+    color: #dc2626;
+    font-size: 13px;
+    margin-top: 6px;
+}
+
+.field-error ul {
+    padding-left: 18px;
+    margin: 5px 0;
+}
+
+.form-actions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding-top: 20px;
+    margin-top: 25px;
+    border-top: 1px solid #dbe4f0;
+}
+
+/* XAC NHAN XOA */
+
+.delete-container {
+    max-width: 600px;
+    margin: 40px auto;
+}
+
+.delete-card {
+    text-align: center;
+    padding: 35px;
+}
+
+.delete-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 85px;
+    height: 85px;
+    margin: 0 auto 20px;
+    background: #fee2e2;
+    color: #dc2626;
+    border-radius: 50%;
+    font-size: 36px;
+}
+
+.delete-card h1 {
+    color: #b91c1c;
+    font-size: 25px;
+}
+
+.delete-card p {
+    color: #475569;
+}
+
+.delete-warning {
+    background: #fff7ed;
+    color: #9a3412;
+    border-radius: 8px;
+    padding: 14px;
+    margin: 22px 0;
+}
+
+.delete-actions {
+    justify-content: center;
+}
+
+/* GIAO DIEN DI DONG */
+
+@media (max-width: 1100px) {
+    .filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 768px) {
+    .filter-grid,
+    .form-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .page-banner h1 {
+        font-size: 23px;
+    }
+
+    .banner-icon {
+        display: none;
+    }
+
+    .delete-card {
+        padding: 20px;
+    }
+}
