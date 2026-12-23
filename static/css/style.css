@@ -2601,3 +2601,87 @@ textarea:focus {
     }
 
 }
+
+/* =========================
+   33. HOC PHI CA NHAN
+========================= */
+
+.my-invoice-table {
+    min-width: 1250px;
+}
+
+.my-invoice-filter-actions {
+    grid-column: 1 / -1;
+}
+
+.finance-stat-card.finance-blue {
+    color: #2563eb;
+}
+
+.finance-stat-card.finance-green {
+    color: #16a34a;
+}
+
+.finance-stat-card.finance-red {
+    color: #dc2626;
+}
+
+.payment-history-item {
+    min-width: 190px;
+    padding: 12px;
+    margin-bottom: 8px;
+    background: #eff6ff;
+    border: 1px solid #dbeafe;
+    border-radius: 8px;
+}
+
+.payment-history-item:last-child {
+    margin-bottom: 0;
+}
+
+.payment-history-date {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 8px;
+    white-space: nowrap;
+}
+
+.payment-history-date i {
+    color: #2563eb;
+}
+
+.payment-history-item strong {
+    display: block;
+    font-size: 14px;
+}
+
+.payment-history-method {
+    margin-top: 5px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.my-invoice-table td {
+    vertical-align: middle;
+}
+
+.my-invoice-table .money-value,
+.my-invoice-table .money-paid,
+.my-invoice-table .money-debt {
+    white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+
+    .my-invoice-filter-actions {
+        flex-wrap: wrap;
+    }
+
+    .my-invoice-filter-actions .btn {
+        flex: 1;
+    }
+
+}
