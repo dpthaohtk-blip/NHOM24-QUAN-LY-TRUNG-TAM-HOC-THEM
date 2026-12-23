@@ -40,34 +40,69 @@
             {% endfor %}
         {% endif %}
 
+        <form method="post" style="background:#f8fbff; border:1px solid #dbe5f0; padding:16px; border-radius:8px; margin-bottom:18px; display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            <div>
+                <label style="display:block; font-size:13px; font-weight:bold; margin-bottom:5px;">Tên đăng nhập mới</label>
+                <input type="text" name="username" placeholder="VD: phuongthao" required style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:5px;">
+            </div>
+            <div>
+                <label style="display:block; font-size:13px; font-weight:bold; margin-bottom:5px;">Mật khẩu</label>
+                <input type="password" name="password" placeholder="Ít nhất 6 ký tự" required style="padding:7px 10px; border:1px solid #cbd5e1; border-radius:5px;">
+            </div>
+            <div>
+                <label style="display:block; font-size:13px; font-weight:bold; margin-bottom:5px;">Vai trò</label>
+                <select name="role" style="padding:7px 10px;">
+                    {% for code, label in role_choices %}
+                        <option value="{{ code }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" style="padding:8px 16px; background:#16a34a; font-weight:bold;">+ Tạo tài khoản</button>
+        </form>
+
         <table>
             <thead>
                 <tr>
                     <th>Username</th>
                     <th>Vai trò hiện tại</th>
                     <th>Trạng thái</th>
-                    <th>Đổi vai trò</th>
+                    <th>Đổi vai trò / Thao tác</th>
                 </tr>
             </thead>
             <tbody>
                 {% for item in users %}
                 <tr>
-                    <td>{{ item.username }}</td>
+                    <td><strong>{{ item.username }}</strong></td>
                     <td>{{ item.userprofile.get_role_display|default:"Chưa có hồ sơ" }}</td>
-                    <td>{% if item.is_active %}Hoạt động{% else %}Đã khóa{% endif %}</td>
+                    <td>{% if item.is_active %}<span style="color:#15803d;font-weight:bold;">Hoạt động</span>{% else %}<span style="color:#b91c1c;font-weight:bold;">Đã khóa</span>{% endif %}</td>
                     <td>
-                        <form method="post" class="role-form">
-                            {% csrf_token %}
-                            <input type="hidden" name="user_id" value="{{ item.id }}">
-                            <select name="role">
-                                {% for code, label in role_choices %}
-                                    <option value="{{ code }}" {% if item.userprofile.role == code %}selected{% endif %}>
-                                        {{ label }}
-                                    </option>
-                                {% endfor %}
-                            </select>
-                            <button type="submit">Cập nhật</button>
-                        </form>
+                        <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                            <form method="post" class="role-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="update_role">
+                                <input type="hidden" name="user_id" value="{{ item.id }}">
+                                <select name="role">
+                                    {% for code, label in role_choices %}
+                                        <option value="{{ code }}" {% if item.userprofile.role == code %}selected{% endif %}>
+                                            {{ label }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit">Cập nhật</button>
+                            </form>
+                            {% if item != request.user %}
+                            <form method="post" style="display:inline;">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_active">
+                                <input type="hidden" name="user_id" value="{{ item.id }}">
+                                <button type="submit" style="background:{% if item.is_active %}#dc2626{% else %}#059669{% endif %};">
+                                    {% if item.is_active %}Khóa{% else %}Mở khóa{% endif %}
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
                     </td>
                 </tr>
                 {% empty %}

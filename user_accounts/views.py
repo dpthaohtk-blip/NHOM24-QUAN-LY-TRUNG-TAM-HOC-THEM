@@ -8,11 +8,51 @@ from .models import UserProfile
 
 @role_required(allowed_roles=['admin'])
 def user_list_admin(request):
-    """Hiển thị toàn bộ tài khoản và cho phép Admin cập nhật vai trò trực tiếp trên bảng."""
+    """Hiển thị toàn bộ tài khoản, cho phép Admin tạo tài khoản mới và cập nhật vai trò trực tiếp trên bảng."""
     users = User.objects.select_related('userprofile').all().order_by('-date_joined')
     valid_roles = {code for code, _ in UserProfile.ROLE_CHOICES}
 
     if request.method == 'POST':
+        action = request.POST.get('action', 'update_role').strip()
+
+        # 1. Tạo tài khoản mới trực tiếp trên trang Quản lý tài khoản
+        if action == 'create':
+            username = request.POST.get('username', '').strip()
+            password = request.POST.get('password', '').strip()
+            new_role = request.POST.get('role', 'student').strip()
+
+            if not username or not password:
+                messages.error(request, "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.")
+            elif len(password) < 6:
+                messages.error(request, "Mật khẩu phải có ít nhất 6 ký tự.")
+            elif User.objects.filter(username=username).exists():
+                messages.error(request, f"Tên đăng nhập '{username}' đã tồn tại.")
+            elif new_role not in valid_roles:
+                messages.error(request, "Vai trò được chọn không hợp lệ.")
+            else:
+                new_user = User.objects.create_user(username=username, password=password)
+                profile, _ = UserProfile.objects.get_or_create(user=new_user)
+                profile.role = new_role
+                profile.save()
+                messages.success(
+                    request,
+                    f"Đã tạo tài khoản '{username}' với vai trò {profile.get_role_display()}!",
+                )
+            return redirect('user_accounts:user_list_admin')
+
+        # 2. Khóa / Mở khóa tài khoản
+        if action == 'toggle_active':
+            target_user = get_object_or_404(User, id=request.POST.get('user_id'))
+            if target_user == request.user:
+                messages.warning(request, "Bạn không thể tự khóa tài khoản của chính mình.")
+            else:
+                target_user.is_active = not target_user.is_active
+                target_user.save(update_fields=['is_active'])
+                state_label = "mở khóa" if target_user.is_active else "khóa"
+                messages.success(request, f"Đã {state_label} tài khoản '{target_user.username}'.")
+            return redirect('user_accounts:user_list_admin')
+
+        # 3. Cập nhật vai trò tài khoản hiện có
         user_id = request.POST.get('user_id')
         new_role = request.POST.get('role', '').strip()
 
