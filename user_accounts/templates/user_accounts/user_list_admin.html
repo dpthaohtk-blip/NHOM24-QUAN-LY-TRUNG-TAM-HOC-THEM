@@ -1,4 +1,3 @@
-
 {% extends 'base.html' %}
 
 {% block title %}Quản lý tài khoản{% endblock %}
@@ -6,110 +5,143 @@
 {% block content %}
 
 <section class="welcome-banner page-banner">
-
     <div>
-
         <h1>Quản lý tài khoản</h1>
-
-        <p>
-            Theo dõi tài khoản và quản lý quyền truy cập hệ thống.
-        </p>
-
+        <p>Theo dõi tài khoản và quản lý quyền truy cập hệ thống.</p>
     </div>
 
     <i class="fa-solid fa-users-gear banner-icon"></i>
-
 </section>
 
 
 <!-- THONG KE TAI KHOAN -->
 
 <div class="card statistic-card">
-
     <div class="feature-icon icon-blue">
-
         <i class="fa-solid fa-users"></i>
-
     </div>
 
     <div>
-
         <p>Tổng số tài khoản</p>
-
         <h2>{{ users|length }}</h2>
+    </div>
+</div>
+
+
+<!-- QUAN LY PHAN QUYEN -->
+
+<div class="card">
+
+    <h2 class="section-title">
+        <i class="fa-solid fa-shield-halved"></i>
+        Quản lý phân quyền
+    </h2>
+
+    <div class="payroll-info-box">
+        <i class="fa-solid fa-circle-info"></i>
+
+        <span>
+            Quản trị viên có thể tạo tài khoản, cập nhật vai trò,
+            khóa, mở khóa và xóa tài khoản.
+            Hãy kiểm tra kỹ trước khi thay đổi quyền truy cập.
+        </span>
+    </div>
+
+    <div class="account-role-grid">
+
+        <div class="account-role-card">
+            <i class="fa-solid fa-user-shield"></i>
+            <strong>Quản trị viên</strong>
+            <p>Quản trị hệ thống</p>
+        </div>
+
+        <div class="account-role-card">
+            <i class="fa-solid fa-user-tie"></i>
+            <strong>Nhân viên</strong>
+            <p>Quản lý nghiệp vụ</p>
+        </div>
+
+        <div class="account-role-card">
+            <i class="fa-solid fa-chalkboard-user"></i>
+            <strong>Giáo viên</strong>
+            <p>Quản lý giảng dạy</p>
+        </div>
+
+        <div class="account-role-card">
+            <i class="fa-solid fa-user-graduate"></i>
+            <strong>Học viên</strong>
+            <p>Tra cứu học tập</p>
+        </div>
 
     </div>
 
 </div>
 
 
-<!-- THONG BAO -->
+<!-- TAO TAI KHOAN MOI -->
 
 <div class="card">
 
     <h2 class="section-title">
-
-        <i class="fa-solid fa-shield-halved"></i>
-
-        Quản lý phân quyền
-
+        <i class="fa-solid fa-user-plus"></i>
+        Tạo tài khoản mới
     </h2>
 
-    <div class="payroll-info-box">
+    <form method="post"
+          style="display:flex; flex-wrap:wrap; gap:16px; align-items:flex-end;">
 
-        <i class="fa-solid fa-circle-info"></i>
+        {% csrf_token %}
 
-        <span>
-            Quản trị viên có thể cập nhật vai trò
-            của tài khoản trong hệ thống.
-            Hãy kiểm tra kỹ trước khi thay đổi quyền truy cập.
-        </span>
+        <input type="hidden" name="action" value="create">
 
-    </div>
+        <div style="flex:1; min-width:180px;">
+            <label for="new-username">Tên đăng nhập</label>
 
-    <div class="account-role-grid">
-
-        <div class="account-role-card">
-
-            <i class="fa-solid fa-user-shield"></i>
-
-            <strong>Quản trị viên</strong>
-
-            <p>Quản trị hệ thống</p>
-
+            <input type="text"
+                   id="new-username"
+                   name="username"
+                   placeholder="Nhập tên đăng nhập"
+                   autocomplete="off"
+                   required
+                   style="width:100%;">
         </div>
 
-        <div class="account-role-card">
+        <div style="flex:1; min-width:180px;">
+            <label for="new-password">Mật khẩu</label>
 
-            <i class="fa-solid fa-user-tie"></i>
-
-            <strong>Nhân viên</strong>
-
-            <p>Quản lý nghiệp vụ</p>
-
+            <input type="password"
+                   id="new-password"
+                   name="password"
+                   placeholder="Ít nhất 6 ký tự"
+                   autocomplete="new-password"
+                   minlength="6"
+                   required
+                   style="width:100%;">
         </div>
 
-        <div class="account-role-card">
+        <div style="flex:1; min-width:150px;">
+            <label for="new-role">Vai trò</label>
 
-            <i class="fa-solid fa-chalkboard-user"></i>
+            <select id="new-role"
+                    name="role"
+                    required
+                    style="width:100%;">
 
-            <strong>Giáo viên</strong>
+                {% for code, label in role_choices %}
+                    <option value="{{ code }}">
+                        {{ label }}
+                    </option>
+                {% endfor %}
 
-            <p>Quản lý giảng dạy</p>
-
+            </select>
         </div>
 
-        <div class="account-role-card">
+        <button type="submit" class="btn btn-primary">
+            <i class="fa-solid fa-user-plus"></i>
+            Tạo tài khoản
+        </button>
 
-            <i class="fa-solid fa-user-graduate"></i>
-
-            <strong>Học viên</strong>
-
-            <p>Tra cứu học tập</p>
-
-        </div>
-
-    </div>
+    </form>
 
 </div>
 
@@ -121,18 +153,14 @@
     <div class="page-toolbar">
 
         <h2>
-
             <i class="fa-solid fa-list"></i>
-
             Danh sách tài khoản hệ thống
-
         </h2>
 
         <a href="{% url 'user_accounts:password_change' %}"
            class="btn btn-secondary">
 
             <i class="fa-solid fa-key"></i>
-
             Đổi mật khẩu
 
         </a>
@@ -144,19 +172,13 @@
         <table class="data-table account-table">
 
             <thead>
-
                 <tr>
-
                     <th>Tên đăng nhập</th>
-
                     <th>Vai trò hiện tại</th>
-
                     <th>Trạng thái</th>
-
                     <th>Đổi vai trò</th>
-
+                    <th>Thao tác</th>
                 </tr>
-
             </thead>
 
             <tbody>
@@ -166,29 +188,21 @@
                 <tr>
 
                     <td>
-
                         <div class="account-user">
 
                             <div class="account-avatar">
-
                                 <i class="fa-solid fa-user"></i>
-
                             </div>
 
                             <strong>{{ item.username }}</strong>
 
                         </div>
-
                     </td>
 
                     <td>
-
                         <span class="account-role-badge role-{{ item.userprofile.role }}">
-
                             {{ item.userprofile.get_role_display|default:"Chưa có hồ sơ" }}
-
                         </span>
-
                     </td>
 
                     <td>
@@ -196,22 +210,20 @@
                         {% if item.is_active %}
 
                             <span class="finance-status status-paid">
-
                                 Hoạt động
-
                             </span>
 
                         {% else %}
 
                             <span class="finance-status status-overdue">
-
                                 Đã khóa
-
                             </span>
 
                         {% endif %}
 
                     </td>
+
+                    <!-- CAP NHAT VAI TRO -->
 
                     <td>
 
@@ -219,6 +231,10 @@
                               class="account-role-form">
 
                             {% csrf_token %}
+
+                            <input type="hidden"
+                                   name="action"
+                                   value="update_role">
 
                             <input type="hidden"
                                    name="user_id"
@@ -246,7 +262,6 @@
                                     class="btn btn-primary">
 
                                 <i class="fa-solid fa-floppy-disk"></i>
-
                                 Cập nhật
 
                             </button>
@@ -255,20 +270,92 @@
 
                     </td>
 
+                    <!-- KHOA VA XOA TAI KHOAN -->
+
+                    <td>
+
+                        {% if item != request.user %}
+
+                        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+
+                            <form method="post">
+
+                                {% csrf_token %}
+
+                                <input type="hidden"
+                                       name="action"
+                                       value="toggle_active">
+
+                                <input type="hidden"
+                                       name="user_id"
+                                       value="{{ item.id }}">
+
+                                {% if item.is_active %}
+
+                                    <button type="submit"
+                                            class="btn btn-warning">
+
+                                        <i class="fa-solid fa-lock"></i>
+                                        Khóa
+
+                                    </button>
+
+                                {% else %}
+
+                                    <button type="submit"
+                                            class="btn btn-success">
+
+                                        <i class="fa-solid fa-lock-open"></i>
+                                        Mở khóa
+
+                                    </button>
+
+                                {% endif %}
+
+                            </form>
+
+                            <form method="post"
+                                  onsubmit="return confirm('Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản này không?');">
+
+                                {% csrf_token %}
+
+                                <input type="hidden"
+                                       name="action"
+                                       value="delete_user">
+
+                                <input type="hidden"
+                                       name="user_id"
+                                       value="{{ item.id }}">
+
+                                <button type="submit"
+                                        class="btn btn-danger">
+
+                                    <i class="fa-solid fa-trash"></i>
+                                    Xóa
+
+                                </button>
+
+                            </form>
+
+                        </div>
+
+                        {% else %}
+
+                            <span>Tài khoản hiện tại</span>
+
+                        {% endif %}
+
+                    </td>
+
                 </tr>
 
                 {% empty %}
 
                 <tr>
-
-                    <td colspan="4" class="empty-state">
-
+                    <td colspan="5" class="empty-state">
                         <i class="fa-solid fa-users"></i>
-
                         <p>Chưa có dữ liệu tài khoản.</p>
-
                     </td>
-
                 </tr>
 
                 {% endfor %}
