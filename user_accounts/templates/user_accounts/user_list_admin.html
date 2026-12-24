@@ -97,8 +97,16 @@
                                 {% csrf_token %}
                                 <input type="hidden" name="action" value="toggle_active">
                                 <input type="hidden" name="user_id" value="{{ item.id }}">
-                                <button type="submit" style="background:{% if item.is_active %}#dc2626{% else %}#059669{% endif %};">
+                                <button type="submit" style="background:{% if item.is_active %}#f59e0b{% else %}#059669{% endif %};">
                                     {% if item.is_active %}Khóa{% else %}Mở khóa{% endif %}
+                                </button>
+                            </form>
+                            <form method="post" style="display:inline;" onsubmit="return confirm('Bạn có chắc chắn muốn xóa vĩnh viễn tài khoản {{ item.username }} không?');">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="delete_user">
+                                <input type="hidden" name="user_id" value="{{ item.id }}">
+                                <button type="submit" style="background:#dc2626;">
+                                    Xóa
                                 </button>
                             </form>
                             {% endif %}

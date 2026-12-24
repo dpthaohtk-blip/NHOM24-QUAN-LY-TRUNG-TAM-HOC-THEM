@@ -72,6 +72,19 @@ class UserAccountsAuthTests(TestCase):
         created.refresh_from_db()
         self.assertFalse(created.is_active)
 
+        # Kiểm thử xóa tài khoản và chặn tự xóa tài khoản đang đăng nhập
+        self.client.post(
+            reverse("user_accounts:user_list_admin"),
+            {"action": "delete_user", "user_id": self.admin_user.id},
+        )
+        self.assertTrue(User.objects.filter(pk=self.admin_user.id).exists())
+
+        self.client.post(
+            reverse("user_accounts:user_list_admin"),
+            {"action": "delete_user", "user_id": created.id},
+        )
+        self.assertFalse(User.objects.filter(pk=created.id).exists())
+
 
 from datetime import date, timedelta
 from decimal import Decimal
