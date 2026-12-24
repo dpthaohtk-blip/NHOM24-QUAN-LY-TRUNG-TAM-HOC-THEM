@@ -52,7 +52,20 @@ def user_list_admin(request):
                 messages.success(request, f"Đã {state_label} tài khoản '{target_user.username}'.")
             return redirect('user_accounts:user_list_admin')
 
-        # 3. Cập nhật vai trò tài khoản hiện có
+        # 3. Xóa tài khoản khỏi hệ thống
+        if action == 'delete_user':
+            target_user = get_object_or_404(User, id=request.POST.get('user_id'))
+            if target_user == request.user:
+                messages.warning(request, "Bạn không thể tự xóa tài khoản đang đăng nhập của chính mình.")
+            elif target_user.is_superuser and not request.user.is_superuser:
+                messages.error(request, "Bạn không có quyền xóa tài khoản Quản trị viên tối cao (Superuser).")
+            else:
+                deleted_name = target_user.username
+                target_user.delete()
+                messages.success(request, f"Đã xóa tài khoản '{deleted_name}' khỏi hệ thống.")
+            return redirect('user_accounts:user_list_admin')
+
+        # 4. Cập nhật vai trò tài khoản hiện có
         user_id = request.POST.get('user_id')
         new_role = request.POST.get('role', '').strip()
 
