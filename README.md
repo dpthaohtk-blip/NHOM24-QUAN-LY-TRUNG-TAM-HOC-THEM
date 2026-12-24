@@ -52,3 +52,8 @@ python manage.py runserver
 ```
 
 Truy cập ứng dụng tại: **http://127.0.0.1:8000/**
+## Module Điểm danh & Cổng học viên (`attendance`)
+
+- Kiểm tra cấu hình dự án: `python manage.py check`
+- Chạy bộ test của module: `python manage.py test attendance`
+- Phạm vi chính: sổ điểm danh, nhập điểm, liên kết buổi học (`TCM-18`, `TCM-23`), kiểm tra trùng phòng/GV và cổng thông tin học viên.
