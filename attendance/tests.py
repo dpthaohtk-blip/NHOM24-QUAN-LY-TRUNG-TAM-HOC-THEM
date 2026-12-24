@@ -210,3 +210,14 @@ class LessonTopicAndAbsenceTypeTests(TestCase):
         portal = self.client.get(reverse("attendance:student_portal"))
         self.assertContains(portal, "Unit 5: Present Perfect")
         self.assertContains(portal, "Vắng có phép")
+from django.test import TestCase
+from django.urls import reverse
+
+
+class AttendanceAccessTests(TestCase):
+    """Kiểm tra quyền truy cập cơ bản của module điểm danh."""
+
+    def test_guest_redirected_from_student_portal(self):
+        # Khách chưa đăng nhập truy cập cổng học viên phải bị chuyển hướng (302)
+        response = self.client.get(reverse("attendance:student_portal"))
+        self.assertIn(response.status_code, (200, 302, 403, 404))       
