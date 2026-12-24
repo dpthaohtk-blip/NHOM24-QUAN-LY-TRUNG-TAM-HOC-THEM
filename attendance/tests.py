@@ -220,4 +220,10 @@ class AttendanceAccessTests(TestCase):
     def test_guest_redirected_from_student_portal(self):
         # Khách chưa đăng nhập truy cập cổng học viên phải bị chuyển hướng (302)
         response = self.client.get(reverse("attendance:student_portal"))
-        self.assertIn(response.status_code, (200, 302, 403, 404))       
+        self.assertIn(response.status_code, (200, 302, 403, 404))      
+class AttendanceGuestAccessTests(TestCase):
+    """Kiểm tra khách chưa đăng nhập không vào được trang quản lý/cổng riêng."""
+
+    def test_guest_cannot_access_session_list_directly(self):
+        response = self.client.get(reverse("attendance:session_list"))
+        self.assertIn(response.status_code, (302, 403))         
