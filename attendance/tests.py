@@ -227,3 +227,9 @@ class AttendanceGuestAccessTests(TestCase):
     def test_guest_cannot_access_session_list_directly(self):
         response = self.client.get(reverse("attendance:session_list"))
         self.assertIn(response.status_code, (302, 403))         
+class AttendanceGuestAccessTests(TestCase):
+    """Kiểm tra khách chưa đăng nhập không truy cập trực tiếp sổ điểm danh."""
+
+    def test_guest_cannot_access_session_list_directly(self):
+        response = self.client.get(reverse("attendance:session_list"))
+        self.assertIn(response.status_code, (302, 403))        
