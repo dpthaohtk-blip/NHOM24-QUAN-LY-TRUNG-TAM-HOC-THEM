@@ -1,375 +1,197 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Danh sách lớp học</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+{% extends 'base.html' %}
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f0f5fb;
-            color: #1e293b;
-        }
+{% block title %}
+Quản lý lớp học
+{% endblock %}
 
-        header {
-            background: #123d73;
-            color: white;
-            padding: 22px 35px;
-        }
+{% block content %}
 
-        header h2 {
-            margin: 0;
-            font-size: 22px;
-        }
+<section class="welcome-banner page-banner">
+    <div>
+        <h1>Quản lý lớp học</h1>
+        <p>Quản lý lớp học, sĩ số và giáo viên phụ trách.</p>
+    </div>
 
-        nav {
-            background: white;
-            display: flex;
-            gap: 10px;
-            padding: 12px 25px;
-            flex-wrap: wrap;
-            border-bottom: 1px solid #dbe5ef;
-        }
+    <i class="fa-solid fa-school banner-icon"></i>
+</section>
 
-        nav a {
-            color: #37516d;
-            text-decoration: none;
-            padding: 12px 18px;
-            border-radius: 8px;
-            font-weight: bold;
-        }
 
-        nav a:hover, nav a.active {
-            background: #e2eeff;
-            color: #1756a9;
-        }
+<!-- THONG KE -->
 
-        .container {
-            max-width: 1500px;
-            margin: 32px auto;
-            padding: 0 25px;
-        }
+<div class="card statistic-card">
 
-        .page-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-            margin-bottom: 25px;
-        }
+    <div class="feature-icon icon-blue">
+        <i class="fa-solid fa-school"></i>
+    </div>
 
-        h1 {
-            color: #123d73;
-            margin: 0 0 8px;
-        }
+    <div>
+        <p>Tổng số lớp học</p>
+        <strong>{{ classes|length }}</strong>
+    </div>
 
-        .subtitle {
-            margin: 0;
-            color: #64748b;
-        }
+</div>
 
-        .btn {
-            display: inline-block;
-            text-decoration: none;
-            padding: 11px 17px;
-            border-radius: 7px;
-            font-weight: bold;
-            font-size: 14px;
-            white-space: nowrap;
-        }
 
-        .btn-primary {
-            background: #1765c1;
-            color: white;
-        }
+<!-- DANH SACH LOP HOC -->
 
-        .btn-primary:hover {
-            background: #124e96;
-        }
+<div class="card">
 
-        .btn-edit {
-            background: #fff3db;
-            color: #946009;
-        }
+    <div class="page-toolbar">
 
-        .btn-enroll {
-            background: #e2eeff;
-            color: #1756a9;
-        }
+        <h2>
+            <i class="fa-solid fa-list"></i>
+            Danh sách lớp học
+        </h2>
 
-        .summary {
-            background: white;
-            border-radius: 12px;
-            padding: 20px;
-            border-left: 5px solid #1765c1;
-            margin-bottom: 24px;
-            box-shadow: 0 3px 12px #183c7010;
-        }
+        <a class="btn btn-primary"
+           href="{% url 'catalog:class_create' %}">
 
-        .summary strong {
-            font-size: 30px;
-            color: #1765c1;
-        }
+            <i class="fa-solid fa-plus"></i>
+            Thêm lớp học
 
-        .table-container {
-            background: white;
-            border-radius: 12px;
-            overflow-x: auto;
-            box-shadow: 0 4px 18px #183c7010;
-        }
-
-        table {
-            width: 100%;
-            min-width: 1050px;
-            border-collapse: collapse;
-        }
-
-        th {
-            background: #18559a;
-            color: white;
-            padding: 17px 14px;
-            text-align: left;
-            font-size: 14px;
-        }
-
-        td {
-            padding: 18px 14px;
-            border-bottom: 1px solid #e8eef5;
-            font-size: 14px;
-        }
-
-        tbody tr:hover {
-            background: #f2f7ff;
-        }
-
-        .class-name {
-            color: #1756a9;
-            text-decoration: none;
-            font-weight: bold;
-        }
-
-        .status {
-            display: inline-block;
-            padding: 7px 12px;
-            border-radius: 20px;
-            font-size: 12px;
-            font-weight: bold;
-            background: #e2e8f0;
-            white-space: nowrap;
-        }
-
-        .status-active {
-            background: #dcfce7;
-            color: #166534;
-        }
-
-        .status-planned {
-            background: #dbeafe;
-            color: #1d4ed8;
-        }
-
-        .status-completed {
-            background: #e2e8f0;
-            color: #475569;
-        }
-
-        .status-cancelled {
-            background: #fee2e2;
-            color: #b91c1c;
-        }
-
-        .actions {
-            display: flex;
-            gap: 7px;
-        }
-
-        .empty {
-            text-align: center;
-            padding: 55px 20px;
-            color: #64748b;
-        }
-
-        .empty h3 {
-            color: #334155;
-            margin-top: 0;
-        }
-
-        .message {
-            background: #dcfce7;
-            color: #166534;
-            padding: 15px;
-            border-radius: 8px;
-            margin-bottom: 15px;
-        }
-
-        @media (max-width: 700px) {
-            .container {
-                margin-top: 20px;
-                padding: 0 15px;
-            }
-
-            header {
-                padding: 20px;
-            }
-
-            h1 {
-                font-size: 25px;
-            }
-        }
-    </style>
-</head>
-
-<body>
-
-    <header>
-        <h2>HỆ THỐNG QUẢN LÝ TRUNG TÂM HỌC THÊM</h2>
-    </header>
-
-    <nav>
-        <a href="/">Trang chủ</a>
-
-        <a href="{% url 'catalog:student_list' %}">
-            Học viên
         </a>
 
-        <a href="{% url 'catalog:subject_list' %}">
-            Môn học
-        </a>
+    </div>
 
-        <a href="{% url 'catalog:room_list' %}">
-            Phòng học
-        </a>
+    <div class="table-responsive">
 
-        <a class="active" href="{% url 'catalog:class_list' %}">
-            Lớp học
-        </a>
-    </nav>
+        <table class="data-table class-table">
 
-    <main class="container">
+            <thead>
+                <tr>
+                    <th>Mã lớp</th>
+                    <th>Tên lớp</th>
+                    <th>Môn học</th>
+                    <th>Phòng / Sĩ số</th>
+                    <th>Giáo viên</th>
+                    <th>Lịch học</th>
+                    <th>Học phí</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                </tr>
+            </thead>
 
-        <div class="page-header">
-            <div>
-                <h1>Danh sách lớp học</h1>
-                <p class="subtitle">
-                    Quản lý lớp học, sĩ số và giáo viên phụ trách
-                </p>
-            </div>
+            <tbody>
 
-            <a class="btn btn-primary"
-               href="{% url 'catalog:class_create' %}">
-                + Thêm lớp học
-            </a>
-        </div>
+                {% for c in classes %}
 
-        <div class="summary">
-            <p>Tổng số lớp học</p>
-            <strong>{{ classes|length }}</strong>
-        </div>
+                <tr>
 
-        {% if messages %}
-            {% for msg in messages %}
-                <div class="message">{{ msg }}</div>
-            {% endfor %}
-        {% endif %}
+                    <td>
+                        <span class="badge badge-info">
+                            {{ c.code }}
+                        </span>
+                    </td>
 
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Mã lớp</th>
-                        <th>Tên lớp</th>
-                        <th>Môn học</th>
-                        <th>Phòng / Sĩ số</th>
-                        <th>Giáo viên</th>
-                        <th>Lịch học</th>
-                        <th>Học phí</th>
-                        <th>Trạng thái</th>
-                        <th>Thao tác</th>
-                    </tr>
-                </thead>
+                    <td>
+                        <a class="class-name"
+                           href="{% url 'catalog:class_detail' c.pk %}">
 
-                <tbody>
-                    {% for c in classes %}
-                    <tr>
-                        <td><strong>{{ c.code }}</strong></td>
+                            {{ c.name }}
 
-                        <td>
-                            <a class="class-name"
-                               href="{% url 'catalog:class_detail' c.pk %}">
-                                {{ c.name }}
-                            </a>
-                        </td>
+                        </a>
+                    </td>
 
-                        <td>{{ c.subject }}</td>
+                    <td>{{ c.subject }}</td>
 
-                        <td>
-                            {{ c.room.name }}
-                            <br>
+                    <td>
+
+                        <strong>{{ c.room.name }}</strong>
+
+                        <div class="capacity-text">
                             {{ c.active_enrollment_count }}
                             / {{ c.room.capacity }} học viên
-                        </td>
+                        </div>
 
-                        <td>
-                            {{ c.teacher|default:"Chưa phân công" }}
-                        </td>
+                    </td>
 
-                                     <td>{{ c.schedule_text|default:"Chưa có lịch" }}</td>
+                    <td>
+                        {{ c.teacher|default:"Chưa phân công" }}
+                    </td>
 
-                        <td>{{ c.tuition_fee|floatformat:0 }} đ</td>
+                    <td>
+                        {{ c.schedule_text|default:"Chưa có lịch" }}
+                    </td>
 
-                        <td>
-                            <span class="status status-{{ c.status }}">
-                                {{ c.get_status_display }}
-                            </span>
-                        </td>
+                    <td class="teacher-rate">
+                        {{ c.tuition_fee|floatformat:0 }} đ
+                    </td>
 
-                        <td>
-                            <div class="actions">
-                                <a class="btn btn-enroll"
-                                   href="{% url 'catalog:class_detail' c.pk %}">
-                                    Ghi danh
-                                </a>
+                    <td>
 
-                                <a class="btn btn-edit"
-                                   href="{% url 'catalog:class_update' c.pk %}">
-                                    Sửa
-                                </a>
+                        <span class="class-status class-status-{{ c.status }}">
+                            {{ c.get_status_display }}
+                        </span>
 
-                                <a class="btn"
-                                   style="background:#fee2e2;color:#b91c1c;"
-                                   href="{% url 'catalog:class_delete' c.pk %}">
-                                    Xóa
-                                </a>
-                            </div>
-                        </td>
-                    </tr>
+                    </td>
 
-                    {% empty %}
-                    <tr>
-                        <td colspan="9" class="empty">
-                            <h3>Chưa có lớp học nào</h3>
-                            <p>Hãy tạo lớp học đầu tiên của trung tâm.</p>
+                    <td>
 
-                            <a class="btn btn-primary"
-                               href="{% url 'catalog:class_create' %}">
-                                + Thêm lớp học
+                        <div class="button-group">
+
+                            <a class="btn btn-enroll"
+                               href="{% url 'catalog:class_detail' c.pk %}">
+
+                                <i class="fa-solid fa-user-plus"></i>
+                                Ghi danh
+
                             </a>
-                        </td>
-                    </tr>
 
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                            <a class="btn btn-edit"
+                               href="{% url 'catalog:class_update' c.pk %}">
 
-    </main>
+                                <i class="fa-solid fa-pen-to-square"></i>
+                                Sửa
 
-</body>
-</html>
+                            </a>
+
+                            <a class="btn btn-delete"
+                               href="{% url 'catalog:class_delete' c.pk %}">
+
+                                <i class="fa-solid fa-trash"></i>
+                                Xóa
+
+                            </a>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+
+                    <td colspan="9" class="empty-state">
+
+                        <i class="fa-solid fa-school"></i>
+
+                        <h3>Chưa có lớp học nào</h3>
+
+                        <p>Hãy tạo lớp học đầu tiên của trung tâm.</p>
+
+                        <a class="btn btn-primary"
+                           href="{% url 'catalog:class_create' %}">
+
+                            <i class="fa-solid fa-plus"></i>
+                            Thêm lớp học
+
+                        </a>
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

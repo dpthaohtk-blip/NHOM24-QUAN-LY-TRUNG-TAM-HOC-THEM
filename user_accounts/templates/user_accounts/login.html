@@ -1,200 +1,238 @@
+
+{% load static %}
+
 <!DOCTYPE html>
 <html lang="vi">
+
 <head>
+
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>Đăng nhập - Trung tâm học thêm</title>
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+    <link rel="stylesheet"
+          href="{% static 'css/style.css' %}">
 
-        body {
-            margin: 0;
-            min-height: 100vh;
-            font-family: Arial, sans-serif;
-            background: linear-gradient(
-                135deg, #dbeafe, #f0f7ff, #d4e7fb
-            );
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 24px;
-            color: #21354d;
-        }
+    <link rel="stylesheet"
+          href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 
-        .login-box {
-            width: 100%;
-            max-width: 440px;
-            background: white;
-            padding: 40px;
-            border-radius: 22px;
-            border: 1px solid #e0ebf8;
-            box-shadow: 0 15px 45px rgba(18, 59, 112, 0.12);
-        }
-
-        .brand {
-            text-align: center;
-            font-size: 16px;
-            font-weight: bold;
-            color: #123b70;
-            line-height: 1.6;
-        }
-
-        .logo {
-            margin: 0 auto 16px;
-            width: 66px;
-            height: 66px;
-            background: #e2eeff;
-            color: #1756a9;
-            border-radius: 18px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 23px;
-            font-weight: bold;
-        }
-
-        h1 {
-            text-align: center;
-            color: #123b70;
-            margin: 22px 0 8px;
-            font-size: 30px;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: #64748b;
-            font-size: 14px;
-            margin-bottom: 30px;
-        }
-
-        label {
-            display: block;
-            font-weight: bold;
-            font-size: 14px;
-            color: #334155;
-            margin-bottom: 8px;
-        }
-
-        .form-group {
-            margin-bottom: 22px;
-        }
-
-        input {
-            width: 100%;
-            padding: 14px;
-            border: 1px solid #cbdcf0;
-            border-radius: 9px;
-            background: #f8fbff;
-            color: #21354d;
-            font-size: 15px;
-            outline: none;
-        }
-
-        input:focus {
-            background: white;
-            border-color: #4e91dc;
-            box-shadow: 0 0 0 3px #dbeafe;
-        }
-
-        button {
-            width: 100%;
-            border: none;
-            padding: 15px;
-            border-radius: 9px;
-            background: #1765c1;
-            color: white;
-            font-weight: bold;
-            font-size: 16px;
-            cursor: pointer;
-            transition: 0.2s;
-        }
-
-        button:hover {
-            background: #123b70;
-        }
-
-        .errorlist {
-            color: #b91c1c;
-            font-size: 14px;
-            background: #fee2e2;
-            border-radius: 8px;
-            padding: 12px 24px;
-        }
-
-        .footer {
-            margin: 28px 0 0;
-            text-align: center;
-            font-size: 12px;
-            color: #64748b;
-            line-height: 1.6;
-        }
-
-        @media (max-width: 480px) {
-            .login-box {
-                padding: 26px;
-            }
-        }
-    </style>
 </head>
 
-<body>
+<body class="login-page">
 
-    <div class="login-box">
+    <div class="login-layout">
 
-        <div class="logo">24</div>
+        <!-- GIOI THIEU HE THONG -->
 
-        <div class="brand">
-            TRUNG TÂM HỌC THÊM
-        </div>
+        <section class="login-intro">
 
-        <h1>Đăng nhập</h1>
+            <div class="login-brand">
 
-        <p class="subtitle">
-            Đăng nhập để truy cập hệ thống
-        </p>
+                <i class="fa-solid fa-graduation-cap"></i>
 
-        <form method="post">
-            {% csrf_token %}
+                <span>TRUNG TÂM HỌC THÊM</span>
 
-            {{ form.non_field_errors }}
-
-            <div class="form-group">
-                <label for="{{ form.username.id_for_label }}">
-                    Tên đăng nhập
-                </label>
-
-                {{ form.username }}
-                {{ form.username.errors }}
             </div>
 
-            <div class="form-group">
-                <label for="{{ form.password.id_for_label }}">
-                    Mật khẩu
-                </label>
+            <div class="login-illustration">
 
-                {{ form.password }}
-                {{ form.password.errors }}
+                <i class="fa-solid fa-book-open-reader"></i>
+
             </div>
 
-            {% if next %}
-                <input type="hidden" name="next" value="{{ next }}">
-            {% endif %}
+            <h1>Hệ thống quản lý<br>trung tâm học thêm</h1>
 
-            <button type="submit">
-                Đăng nhập
-            </button>
+            <p>
+                Kết nối giáo viên, học viên và quản lý
+                trên cùng một nền tảng.
+            </p>
 
-        </form>
+            <div class="login-features">
 
-        <p class="footer">
-            Hệ thống quản lý trung tâm học thêm<br>
-            Nhóm 24
-        </p>
+                <div>
+                    <i class="fa-solid fa-user-graduate"></i>
+                    Quản lý học viên
+                </div>
+
+                <div>
+                    <i class="fa-solid fa-calendar-days"></i>
+                    Quản lý lịch học
+                </div>
+
+                <div>
+                    <i class="fa-solid fa-chart-line"></i>
+                    Theo dõi kết quả học tập
+                </div>
+
+                <div>
+                    <i class="fa-solid fa-wallet"></i>
+                    Quản lý tài chính
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- BIEU MAU DANG NHAP -->
+
+        <section class="login-panel">
+
+            <div class="login-form-container">
+
+                <div class="login-logo">
+
+                    <i class="fa-solid fa-graduation-cap"></i>
+
+                </div>
+
+                <h2>Chào mừng trở lại!</h2>
+
+                <p class="login-subtitle">
+                    Đăng nhập để truy cập hệ thống.
+                </p>
+
+                <form method="post">
+
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+
+                        <div class="login-error">
+                            {{ form.non_field_errors }}
+                        </div>
+
+                    {% endif %}
+
+
+                    <div class="login-form-group">
+
+                        <label for="{{ form.username.id_for_label }}">
+                            Tên đăng nhập
+                        </label>
+
+                        <div class="login-input-wrap">
+
+                            <i class="fa-solid fa-user"></i>
+
+                            {{ form.username }}
+
+                        </div>
+
+                        {{ form.username.errors }}
+
+                    </div>
+
+
+                    <div class="login-form-group">
+
+                        <label for="{{ form.password.id_for_label }}">
+                            Mật khẩu
+                        </label>
+
+                        <div class="login-input-wrap">
+
+                            <i class="fa-solid fa-lock"></i>
+
+                            {{ form.password }}
+
+                            <button type="button"
+                                    class="toggle-password"
+                                    id="togglePassword"
+                                    aria-label="Hiện mật khẩu"
+                                    aria-pressed="false">
+
+                                <i class="fa-solid fa-eye"></i>
+
+                            </button>
+
+                        </div>
+
+                        {{ form.password.errors }}
+
+                    </div>
+
+
+                    {% if next %}
+
+                        <input type="hidden"
+                               name="next"
+                               value="{{ next }}">
+
+                    {% endif %}
+
+
+                    <button type="submit"
+                            class="login-submit">
+
+                        <i class="fa-solid fa-right-to-bracket"></i>
+
+                        Đăng nhập
+
+                    </button>
+
+                </form>
+
+
+                <div class="login-security">
+
+                    <i class="fa-solid fa-shield-halved"></i>
+
+                    Truy cập dành cho tài khoản được cấp quyền.
+
+                </div>
+
+                <p class="login-footer">
+
+                    Hệ thống quản lý trung tâm học thêm
+
+                </p>
+
+            </div>
+
+        </section>
 
     </div>
 
+
+    <script>
+
+        const passwordInput = document.getElementById(
+            "{{ form.password.id_for_label|escapejs }}"
+        );
+
+        const togglePassword = document.getElementById(
+            "togglePassword"
+        );
+
+        if (passwordInput && togglePassword) {
+
+            togglePassword.addEventListener("click", function () {
+
+                const isPassword = passwordInput.type === "password";
+
+                passwordInput.type = isPassword ? "text" : "password";
+
+                this.innerHTML = isPassword
+                    ? '<i class="fa-solid fa-eye-slash"></i>'
+                    : '<i class="fa-solid fa-eye"></i>';
+
+                this.setAttribute("aria-pressed", String(isPassword));
+
+                this.setAttribute(
+                    "aria-label",
+                    isPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"
+                );
+
+            });
+
+        }
+
+    </script>
+
 </body>
+
 </html>

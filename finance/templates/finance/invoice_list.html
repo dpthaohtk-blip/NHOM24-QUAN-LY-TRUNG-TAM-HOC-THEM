@@ -1,187 +1,399 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý Hóa đơn Học phí</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <h2 class="mb-0">Quản lý Hóa đơn Học phí</h2>
-        <div class="d-flex gap-2">
-            <a href="{% url 'finance:export_invoices_csv' %}?month={{ month_filter }}&amp;status={{ status_filter }}&amp;class_name={{ class_filter }}" class="btn btn-success">⬇ Xuất Excel (CSV)</a>
-            <a href="{% url 'user_accounts:home' %}" class="btn btn-outline-dark">← Trang chủ</a>
-        </div>
+
+{% extends 'base.html' %}
+
+{% block title %}Quản lý học phí{% endblock %}
+
+{% block content %}
+
+<section class="welcome-banner page-banner">
+    <div>
+        <h1>Quản lý hóa đơn học phí</h1>
+        <p>Theo dõi học phí, công nợ và lịch sử thanh toán.</p>
+    </div>
+    <i class="fa-solid fa-file-invoice-dollar banner-icon"></i>
+</section>
+
+
+<!-- THONG KE -->
+
+<div class="finance-three-grid">
+
+    <div class="card finance-stat-card finance-blue">
+        <i class="fa-solid fa-file-invoice"></i>
+        <p>Tổng học phí phải thu (theo bộ lọc)</p>
+        <strong>{{ summary.total_expected|default:0 }} đ</strong>
     </div>
 
-    {% if messages %}
-        {% for message in messages %}
-            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="alert">
-                {{ message }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-        {% endfor %}
-    {% endif %}
-
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card border-primary">
-                <div class="card-body">
-                    <div class="text-muted small">Tổng học phí phải thu (theo bộ lọc)</div>
-                    <h4 class="text-primary mb-0">{{ summary.total_expected|default:0 }} đ</h4>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-success">
-                <div class="card-body">
-                    <div class="text-muted small">Tổng tiền đã thu (theo bộ lọc)</div>
-                    <h4 class="text-success mb-0">{{ summary.total_collected|default:0 }} đ</h4>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-danger">
-                <div class="card-body">
-                    <div class="text-muted small">Tổng tiền còn nợ (theo bộ lọc)</div>
-                    <h4 class="text-danger mb-0">{{ summary.total_remaining }} đ</h4>
-                </div>
-            </div>
-        </div>
+    <div class="card finance-stat-card finance-green">
+        <i class="fa-solid fa-circle-check"></i>
+        <p>Tổng tiền đã thu (theo bộ lọc)</p>
+        <strong>{{ summary.total_collected|default:0 }} đ</strong>
     </div>
 
-    <div class="card mb-4">
-        <div class="card-header fw-bold">Sinh hóa đơn học phí tự động theo tháng</div>
-        <div class="card-body">
-            <form method="post" action="{% url 'finance:generate_invoices' %}" class="row g-3">
-                {% csrf_token %}
-                <div class="col-md-3">
-                    <label class="form-label">Kỳ thu (Tháng)</label>
-                    <input type="month" name="billing_month" class="form-control" required>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Hạn thanh toán</label>
-                    <input type="date" name="due_date" class="form-control" required>
-                </div>
-                <div class="col-md-3">
-                    <label class="form-label">Học phí mặc định (đ)</label>
-                    <input type="number" name="default_tuition_fee" value="800000" min="1000" step="10000" class="form-control" required>
-                </div>
-                <div class="col-md-3 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">Sinh hóa đơn tự động</button>
-                </div>
-            </form>
-        </div>
+    <div class="card finance-stat-card finance-red">
+        <i class="fa-solid fa-clock"></i>
+        <p>Tổng tiền còn nợ (theo bộ lọc)</p>
+        <strong>{{ summary.total_remaining }} đ</strong>
     </div>
 
-    <form method="get" class="row g-2 mb-3 align-items-end">
-        <div class="col-md-3">
-            <label class="form-label" for="class-filter">Lớp học</label>
-            <select id="class-filter" name="class_name" class="form-select">
-                <option value="">Tất cả lớp học</option>
-                {% for name in class_names %}
-                    <option value="{{ name }}" {% if name == class_filter %}selected{% endif %}>{{ name }}</option>
-                {% endfor %}
-            </select>
+</div>
+
+
+<!-- SINH HOA DON -->
+
+<div class="card">
+
+    <h2 class="section-title">
+        <i class="fa-solid fa-file-circle-plus"></i>
+        Sinh hóa đơn học phí tự động
+    </h2>
+
+    <form method="post"
+          action="{% url 'finance:generate_invoices' %}">
+
+        {% csrf_token %}
+
+        <div class="finance-form-grid">
+
+            <div class="form-group">
+                <label for="billing_month">Kỳ thu</label>
+                <input type="month"
+                       id="billing_month"
+                       name="billing_month" required>
+            </div>
+
+            <div class="form-group">
+                <label for="due_date">Hạn thanh toán</label>
+                <input type="date"
+                       id="due_date"
+                       name="due_date" required>
+            </div>
+
+            <div class="form-group">
+                <label for="default_tuition_fee">
+                    Học phí mặc định (đ)
+                </label>
+
+                <input type="number"
+                        id="default_tuition_fee"
+                        name="default_tuition_fee"
+                        value="800000"
+                        min="1000"
+                        step="1000"
+                        required>
+            </div>
+
         </div>
-        <div class="col-md-2">
-            <label class="form-label" for="month-filter">Kỳ thu</label>
-            <input id="month-filter" type="month" name="month" value="{{ month_filter }}" class="form-control">
+
+        <div class="form-actions">
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-file-circle-plus"></i>
+                Sinh hóa đơn tự động
+            </button>
+
         </div>
-        <div class="col-md-3">
-            <label class="form-label" for="status-filter">Trạng thái</label>
-            <select id="status-filter" name="status" class="form-select">
-                <option value="">-- Tất cả trạng thái --</option>
-                <option value="UNPAID" {% if status_filter == 'UNPAID' %}selected{% endif %}>Chưa thanh toán</option>
-                <option value="PARTIAL" {% if status_filter == 'PARTIAL' %}selected{% endif %}>Thanh toán một phần</option>
-                <option value="PAID" {% if status_filter == 'PAID' %}selected{% endif %}>Đã thanh toán</option>
-                <option value="OVERDUE" {% if status_filter == 'OVERDUE' %}selected{% endif %}>Quá hạn</option>
-            </select>
-        </div>
-        <div class="col-md-2">
-            <button type="submit" class="btn btn-secondary w-100">Lọc</button>
-        </div>
-        <div class="col-md-2">
-            <a href="{% url 'finance:invoice_list' %}" class="btn btn-outline-secondary w-100">Xóa lọc</a>
-        </div>
+
     </form>
 
-    <div class="card">
-        <div class="table-responsive">
-            <table class="table table-bordered table-hover align-middle mb-0 bg-white">
-                <thead class="table-dark">
-                    <tr>
-                        <th>Mã HĐ</th>
-                        <th>Học viên</th>
-                        <th>Lớp học</th>
-                        <th>Kỳ thu</th>
-                        <th>Phải thu</th>
-                        <th>Đã thu</th>
-                        <th>Còn nợ</th>
-                        <th>Hạn đóng</th>
-                        <th>Trạng thái</th>
-                        <th>Ghi nhận thanh toán</th>
-                    </tr>
-                </thead>
-                <tbody>
-                {% for inv in invoices %}
-                    <tr>
-                        <td><strong>{{ inv.invoice_code }}</strong></td>
-                        <td>{{ inv.student_name }} <small class="text-muted">({{ inv.student_code }})</small></td>
-                        <td>{{ inv.class_name }}</td>
-                        <td>{{ inv.billing_month }}</td>
-                        <td>{{ inv.total_amount }} đ</td>
-                        <td>{{ inv.paid_amount }} đ</td>
-                        <td class="text-danger fw-bold">{{ inv.remaining_amount }} đ</td>
-                        <td>{{ inv.due_date }}</td>
-                        <td>
-                            {% if inv.status == 'PAID' %}
-                                <span class="badge bg-success">Đã thanh toán</span>
-                            {% elif inv.status == 'PARTIAL' %}
-                                <span class="badge bg-warning text-dark">Một phần</span>
-                            {% elif inv.status == 'OVERDUE' %}
-                                <span class="badge bg-danger">Quá hạn</span>
-                            {% else %}
-                                <span class="badge bg-secondary">Chưa thanh toán</span>
-                            {% endif %}
-                        </td>
-                        <td>
-                            <div class="d-flex gap-1 align-items-center flex-wrap">
-                                {% if inv.status != 'PAID' %}
-                                <form method="post" action="{% url 'finance:record_payment' inv.id %}" class="d-flex gap-1">
-                                    {% csrf_token %}
-                                    <input type="number" name="amount" value="{{ inv.remaining_amount }}" min="1" class="form-control form-control-sm" style="width: 110px;" required>
-                                    <select name="payment_method" class="form-select form-select-sm" style="width: 115px;">
-                                        <option value="CASH">Tiền mặt</option>
-                                        <option value="TRANSFER">Chuyển khoản</option>
-                                    </select>
-                                    <button type="submit" class="btn btn-sm btn-success">Thu</button>
-                                </form>
-                                {% else %}
-                                    <span class="text-success fw-semibold me-1">Hoàn tất</span>
-                                {% endif %}
-                                <a href="{% url 'finance:invoice_receipt' inv.id %}" class="btn btn-sm btn-outline-dark">In biên lai</a>
-                            </div>
-                        </td>
-                    </tr>
-                {% empty %}
-                    <tr>
-                        <td colspan="10" class="text-center py-4 text-muted">
-                            {% if class_filter or month_filter or status_filter %}
-                                Không có hóa đơn phù hợp với bộ lọc đã chọn.
-                            {% else %}
-                                Chưa có hóa đơn nào. Hãy chọn kỳ thu ở trên để sinh hóa đơn tự động.
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+
+
+<!-- BO LOC -->
+
+<div class="card">
+
+    <h2 class="section-title">
+        <i class="fa-solid fa-filter"></i>
+        Lọc hóa đơn học phí
+    </h2>
+
+    <form method="get">
+
+        <div class="finance-form-grid">
+
+            <div class="form-group">
+
+                <label for="class-filter">Lớp học</label>
+
+                <select id="class-filter" name="class_name">
+
+                    <option value="">Tất cả lớp học</option>
+
+                    {% for name in class_names %}
+
+                        <option value="{{ name }}"{% if name == class_filter %} selected{% endif %}>
+                            {{ name }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="month-filter">Kỳ thu</label>
+
+                <input type="month"
+                       id="month-filter"
+                       name="month"
+                       value="{{ month_filter }}">
+
+            </div>
+
+            <div class="form-group">
+
+                <label for="status-filter">Trạng thái</label>
+
+                <select id="status-filter" name="status">
+
+                    <option value="">Tất cả trạng thái</option>
+
+                    <option value="UNPAID"
+                        {% if status_filter == 'UNPAID' %}selected{% endif %}>
+                        Chưa thanh toán
+                    </option>
+
+                    <option value="PARTIAL"
+                        {% if status_filter == 'PARTIAL' %}selected{% endif %}>
+                        Thanh toán một phần
+                    </option>
+
+                    <option value="PAID"
+                        {% if status_filter == 'PAID' %}selected{% endif %}>
+                        Đã thanh toán
+                    </option>
+
+                    <option value="OVERDUE"
+                        {% if status_filter == 'OVERDUE' %}selected{% endif %}>
+                        Quá hạn
+                    </option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <div class="form-actions">
+
+            <a href="{% url 'finance:invoice_list' %}"
+               class="btn btn-secondary">
+                <i class="fa-solid fa-rotate-left"></i>
+                Xóa lọc
+            </a>
+
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                Lọc hóa đơn
+            </button>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- DANH SACH HOA DON -->
+
+<div class="card">
+
+    <div class="page-toolbar">
+
+        <h2>Danh sách hóa đơn</h2>
+
+        <a href="{% url 'finance:export_invoices_csv' %}?month={{ month_filter|urlencode }}&amp;status={{ status_filter|urlencode }}&amp;class_name={{ class_filter|urlencode }}"
+           class="btn btn-success">
+
+            <i class="fa-solid fa-file-excel"></i>
+            Xuất CSV
+
+        </a>
+
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="data-table invoice-table">
+
+            <thead>
+                <tr>
+                    <th>Mã HĐ</th>
+                    <th>Học viên</th>
+                    <th>Lớp học</th>
+                    <th>Kỳ thu</th>
+                    <th>Phải thu</th>
+                    <th>Đã thu</th>
+                    <th>Còn nợ</th>
+                    <th>Hạn đóng</th>
+                    <th>Trạng thái</th>
+                    <th>Ghi nhận thanh toán</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for inv in invoices %}
+
+                <tr>
+
+                    <td>
+                        <span class="badge badge-info">
+                            {{ inv.invoice_code }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <strong>{{ inv.student_name }}</strong>
+                        <div class="finance-muted">
+                            {{ inv.student_code }}
+                        </div>
+                    </td>
+
+                    <td>{{ inv.class_name }}</td>
+
+                    <td>{{ inv.billing_month }}</td>
+
+                    <td class="money-value">
+                        {{ inv.total_amount }} đ
+                    </td>
+
+                    <td class="money-paid">
+                        {{ inv.paid_amount }} đ
+                    </td>
+
+                    <td class="money-debt">
+                        {{ inv.remaining_amount }} đ
+                    </td>
+
+                    <td>{{ inv.due_date|date:"d/m/Y" }}</td>
+
+                    <td>
+
+                        {% if inv.status == 'PAID' %}
+
+                            <span class="finance-status status-paid">
+                                Đã thanh toán
+                            </span>
+
+                        {% elif inv.status == 'PARTIAL' %}
+
+                            <span class="finance-status status-partial">
+                                Một phần
+                            </span>
+
+                        {% elif inv.status == 'OVERDUE' %}
+
+                            <span class="finance-status status-overdue">
+                                Quá hạn
+                            </span>
+
+                        {% else %}
+
+                            <span class="finance-status status-unpaid">
+                                Chưa thanh toán
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <div class="payment-actions">
+
+                            {% if inv.status != 'PAID' %}
+
+                                <form method="post"
+                                      class="payment-form"
+                                      action="{% url 'finance:record_payment' inv.id %}">
+
+                                    {% csrf_token %}
+
+                                    <input type="number"
+                                           name="amount"
+                                           value="{{ inv.remaining_amount }}"
+                                           min="1"
+                                           aria-label="Số tiền thu"
+                                           required>
+
+                                    <select name="payment_method"
+                                            aria-label="Hình thức thanh toán">
+
+                                        <option value="CASH">
+                                            Tiền mặt
+                                        </option>
+
+                                        <option value="TRANSFER">
+                                            Chuyển khoản
+                                        </option>
+
+                                    </select>
+
+                                    <button type="submit"
+                                            class="btn btn-success">
+                                        Thu
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                <span class="money-paid">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    Hoàn tất
+                                </span>
+
+                            {% endif %}
+
+                            <a href="{% url 'finance:invoice_receipt' inv.id %}"
+                               class="btn btn-secondary">
+
+                                <i class="fa-solid fa-print"></i>
+                                In biên lai
+
+                            </a>
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+
+                    <td colspan="10" class="empty-state">
+
+                        <i class="fa-solid fa-file-invoice"></i>
+
+                        {% if class_filter or month_filter or status_filter %}
+
+                            <p>Không có hóa đơn phù hợp với bộ lọc.</p>
+
+                        {% else %}
+
+                            <p>Chưa có hóa đơn nào.</p>
+                            <p>Hãy chọn kỳ thu để sinh hóa đơn tự động.</p>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

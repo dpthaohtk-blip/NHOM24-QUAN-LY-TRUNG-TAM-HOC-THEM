@@ -1,102 +1,289 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <title>Danh sách buổi học &amp; Điểm danh</title>
-  <style>
-    body { font-family: Arial, sans-serif; margin: 24px; background: #f0f5fb; color: #21354d; }
-    .card { background: #fff; padding: 24px; border-radius: 12px; box-shadow: 0 2px 10px rgba(18,59,112,.08); max-width: 1120px; margin: auto; }
-    .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; flex-wrap: wrap; gap: 10px; }
-    .top-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    a.btn, button.btn { padding: 8px 13px; background: #1756a9; color: #fff; border: none; border-radius: 6px; text-decoration: none; cursor: pointer; font-size: 13px; display: inline-block; }
-    a.btn-warn { background: #fff3db; color: #946009; font-weight: bold; }
-    a.btn-green { background: #16a34a; color: #fff; font-weight: bold; }
-    a.back { color: #1756a9; text-decoration: none; font-weight: bold; }
-    table { width: 100%; border-collapse: collapse; margin-top: 14px; }
-    th, td { border: 1px solid #dbe5f0; padding: 10px; text-align: left; }
-    th { background: #eaf1fb; }
-    select { padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; }
-    .done { color: #15803d; font-weight: bold; }
-    .pending { color: #b45309; font-weight: bold; }
-    .cancelled { color: #b91c1c; font-weight: bold; }
-    .msg { padding: 10px 14px; border-radius: 6px; margin-bottom: 12px; background: #dcfce7; color: #166534; }
-  </style>
-</head>
-<body>
-  <div class="card">
-    <div class="top">
-      <div>
-        <a class="back" href="{% url 'user_accounts:home' %}">← Quay về Trang chủ</a>
-        <h2 style="margin:8px 0 0;">Lịch các buổi học &amp; Sổ điểm danh</h2>
-      </div>
-      <div class="top-actions">
-        <form method="get">
-          <select name="class_id" onchange="this.form.submit()">
-            <option value="">-- Tất cả lớp học --</option>
-            {% for c in classes %}
-              <option value="{{ c.id }}" {% if selected_class_id == c.id|stringformat:"s" %}selected{% endif %}>
-                {{ c.code }} - {{ c.name }}
-              </option>
-            {% endfor %}
-          </select>
-        </form>
-        {% if request.user.is_superuser or request.user.userprofile.role != 'teacher' %}
-          <a class="btn btn-green" href="{% url 'attendance:generate_schedule' %}">+ Tự động sinh lịch học</a>
-        {% endif %}
-      </div>
+
+{% extends 'base.html' %}
+
+{% block title %}
+Quản lý lịch học và điểm danh
+{% endblock %}
+
+{% block content %}
+
+<section class="welcome-banner page-banner">
+
+    <div>
+        <h1>Lịch học và điểm danh</h1>
+        <p>Quản lý lịch giảng dạy và theo dõi điểm danh học viên.</p>
     </div>
 
-    {% if messages %}
-      {% for msg in messages %}
-        <div class="msg">{{ msg }}</div>
-      {% endfor %}
-    {% endif %}
+    <i class="fa-solid fa-calendar-days banner-icon"></i>
 
-    <table>
-      <thead>
-        <tr>
-          <th>Lớp</th>
-          <th>Ngày học</th>
-          <th>Khung giờ</th>
-          <th>Phòng</th>
-          <th>Giáo viên</th>
-          <th>Trạng thái</th>
-          <th>Đã điểm danh</th>
-          <th>Thao tác</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for s in sessions %}
-          <tr>
-            <td>{{ s.course_class.code }} - {{ s.course_class.name }}</td>
-            <td>{{ s.lesson_date|date:"d/m/Y" }}</td>
-            <td>{{ s.start_time|time:"H:i" }} - {{ s.end_time|time:"H:i" }}</td>
-            <td>{{ s.room.name }}</td>
-            <td>{{ s.teacher.username|default:"-" }}</td>
-            <td>
-              {% if s.status == "COMPLETED" %}
-                <span class="done">Đã hoàn thành</span>
-              {% elif s.status == "CANCELLED" %}
-                <span class="cancelled">Đã hủy</span>
-              {% else %}
-                <span class="pending">Chưa diễn ra</span>
-              {% endif %}
-            </td>
-            <td>{{ s.attendance_count }} HV</td>
-            <td style="display:flex; gap:6px; flex-wrap:wrap;">
-              {% if s.status != "CANCELLED" %}
-                <a class="btn" href="{% url 'attendance:mark_attendance' s.id %}">Điểm danh</a>
-              {% endif %}
-              {% if request.user.is_superuser or request.user.userprofile.role != 'teacher' %}
-                <a class="btn btn-warn" href="{% url 'attendance:reschedule_session' s.id %}">Đổi lịch / Dạy bù</a>
-              {% endif %}
-            </td>
-          </tr>
-        {% empty %}
-          <tr><td colspan="8">Chưa có buổi học nào. Hãy bấm "+ Tự động sinh lịch học" ở góc trên bên phải để tạo lịch!</td></tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</body>
-</html>
+</section>
+
+
+<!-- THONG KE -->
+
+<div class="card statistic-card">
+
+    <div class="feature-icon icon-blue">
+        <i class="fa-solid fa-calendar-check"></i>
+    </div>
+
+    <div>
+        <p>Số buổi học trong danh sách</p>
+        <strong>{{ sessions|length }}</strong>
+    </div>
+
+</div>
+
+
+<!-- LOC LICH HOC -->
+
+<div class="card">
+
+    <h2 class="section-title">
+        <i class="fa-solid fa-filter"></i>
+        Lọc lịch học
+    </h2>
+
+    <div class="schedule-toolbar">
+
+        <form method="get">
+
+            <label for="class_id">Chọn lớp học</label>
+
+            <select id="class_id"
+                    name="class_id"
+                    onchange="this.form.submit()">
+
+                <option value="">
+                    -- Tất cả lớp học --
+                </option>
+
+                {% for c in classes %}
+
+                    <option value="{{ c.id }}"
+                        {% if selected_class_id == c.id|stringformat:"s" %}
+                            selected
+                        {% endif %}>
+
+                        {{ c.code }} - {{ c.name }}
+
+                    </option>
+
+                {% endfor %}
+
+            </select>
+
+        </form>
+
+        {% if request.user.is_superuser or request.user.userprofile.role != 'teacher' %}
+
+            <a class="btn btn-primary"
+               href="{% url 'attendance:generate_schedule' %}">
+
+                <i class="fa-solid fa-calendar-plus"></i>
+                Tự động sinh lịch học
+
+            </a>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+
+<!-- DANH SACH BUOI HOC -->
+
+<div class="card">
+
+    <div class="page-toolbar">
+
+        <h2>
+            <i class="fa-solid fa-list"></i>
+            Danh sách buổi học
+        </h2>
+
+    </div>
+
+    <div class="table-responsive">
+
+        <table class="data-table schedule-table">
+
+            <thead>
+
+                <tr>
+                    <th>Lớp</th>
+                    <th>Ngày học</th>
+                    <th>Khung giờ</th>
+                    <th>Phòng</th>
+                    <th>Giáo viên</th>
+                    <th>Trạng thái</th>
+                    <th>Đã điểm danh</th>
+                    <th>Thao tác</th>
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for s in sessions %}
+
+                <tr>
+
+                    <td>
+
+                        <span class="badge badge-info">
+                            {{ s.course_class.code }}
+                        </span>
+
+                        <div class="schedule-class-name">
+                            {{ s.course_class.name }}
+                        </div>
+
+                    </td>
+
+                    <td>
+
+                        <div class="schedule-date">
+
+                            <i class="fa-solid fa-calendar"></i>
+
+                            {{ s.lesson_date|date:"d/m/Y" }}
+
+                        </div>
+
+                    </td>
+
+                    <td>
+
+                        <span class="schedule-time">
+
+                            <i class="fa-regular fa-clock"></i>
+
+                            {{ s.start_time|time:"H:i" }}
+                            -
+                            {{ s.end_time|time:"H:i" }}
+
+                        </span>
+
+                    </td>
+
+                    <td>{{ s.room.name }}</td>
+
+                    <td>
+                        {{ s.teacher.username|default:"-" }}
+                    </td>
+
+                    <td>
+
+                        {% if s.status == "COMPLETED" %}
+
+                            <span class="class-status class-status-active">
+                                Đã hoàn thành
+                            </span>
+
+                        {% elif s.status == "CANCELLED" %}
+
+                            <span class="class-status class-status-cancelled">
+                                Đã hủy
+                            </span>
+
+                        {% else %}
+
+                            <span class="class-status schedule-pending">
+                                Chưa diễn ra
+                            </span>
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>
+
+                        <span class="attendance-count">
+
+                            <i class="fa-solid fa-users"></i>
+
+                            {{ s.attendance_count }} HV
+
+                        </span>
+
+                    </td>
+
+                    <td>
+
+                        <div class="button-group">
+
+                            {% if s.status != "CANCELLED" %}
+
+                                <a class="btn btn-enroll"
+                                   href="{% url 'attendance:mark_attendance' s.id %}">
+
+                                    <i class="fa-solid fa-user-check"></i>
+                                    Điểm danh
+
+                                </a>
+
+                            {% endif %}
+
+                            {% if request.user.is_superuser or request.user.userprofile.role != 'teacher' %}
+
+                                <a class="btn btn-edit"
+                                   href="{% url 'attendance:reschedule_session' s.id %}">
+
+                                    <i class="fa-solid fa-calendar-pen"></i>
+                                    Đổi lịch / Dạy bù
+
+                                </a>
+
+                            {% endif %}
+
+                        </div>
+
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+
+                    <td colspan="8" class="empty-state">
+
+                        <i class="fa-solid fa-calendar-xmark"></i>
+
+                        <h3>Chưa có buổi học nào</h3>
+
+                        {% if request.user.is_superuser or request.user.userprofile.role != 'teacher' %}
+
+                            <p>Hãy sinh lịch học để bắt đầu quản lý giảng dạy.</p>
+
+                            <a class="btn btn-primary"
+                               href="{% url 'attendance:generate_schedule' %}">
+
+                                <i class="fa-solid fa-calendar-plus"></i>
+                                Sinh lịch học
+
+                            </a>
+
+                        {% else %}
+
+                            <p>Hiện chưa có lịch học trong danh sách.</p>
+
+                        {% endif %}
+
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

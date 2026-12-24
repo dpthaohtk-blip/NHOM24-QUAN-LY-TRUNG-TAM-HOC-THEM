@@ -1,0 +1,26 @@
+
+<header class="topbar">
+
+    <div class="topbar-title">
+        <i class="fa-solid fa-graduation-cap"></i>
+        Quản lý trung tâm học thêm
+    </div>
+
+    <div class="topbar-actions">
+
+        {% if request.user.is_authenticated %}
+
+            <span>
+                <i class="fa-solid fa-circle-user"></i>
+
+                Xin chào,
+                <strong>
+                    {{ request.user.get_full_name|default:request.user.username }}
+                </strong>
+            </span>
+
+        {% endif %}
+
+    </div>
+
+</header>

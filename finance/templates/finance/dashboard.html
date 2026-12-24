@@ -1,166 +1,308 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Thống kê Tài chính &amp; Học vụ</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-</head>
-<body class="bg-light">
-<div class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <h2 class="mb-0">Dashboard Thống kê Tổng quan</h2>
-        <div class="d-flex gap-2 flex-wrap">
-            <a href="{% url 'user_accounts:home' %}" class="btn btn-outline-dark">← Trang chủ</a>
-            <a href="{% url 'finance:invoice_list' %}" class="btn btn-outline-primary">Hóa đơn</a>
-            <a href="{% url 'finance:payroll_list' %}" class="btn btn-outline-success">Bảng lương GV</a>
-            <a href="{% url 'finance:export_invoices_csv' %}?month={{ selected_month }}" class="btn btn-success">⬇ Xuất Excel (CSV)</a>
+
+{% extends 'base.html' %}
+
+{% block title %}Thống kê tài chính{% endblock %}
+
+{% block content %}
+
+<section class="welcome-banner page-banner">
+    <div>
+        <h1>Thống kê tài chính và học vụ</h1>
+        <p>Theo dõi học phí, lương giáo viên và tình hình học tập.</p>
+    </div>
+    <i class="fa-solid fa-chart-line banner-icon"></i>
+</section>
+
+<!-- BO LOC -->
+
+<div class="card">
+
+    <div class="page-toolbar">
+        <h2>Thống kê tổng quan</h2>
+
+        <div class="button-group">
+
+            <a href="{% url 'finance:invoice_list' %}"
+               class="btn btn-secondary">
+                <i class="fa-solid fa-file-invoice"></i>
+                Hóa đơn
+            </a>
+
+            <a href="{% url 'finance:payroll_list' %}"
+               class="btn btn-secondary">
+                <i class="fa-solid fa-wallet"></i>
+                Bảng lương
+            </a>
+
+            <a href="{% url 'finance:export_invoices_csv' %}?month={{ selected_month|urlencode }}"
+               class="btn btn-success">
+                <i class="fa-solid fa-file-excel"></i>
+                Xuất CSV
+            </a>
+
         </div>
     </div>
 
-    <form method="get" class="row g-2 align-items-center mb-4">
-        <div class="col-md-3">
-            <input type="month" name="month" value="{{ selected_month }}" class="form-control">
+    <form method="get" class="finance-filter">
+
+        <div class="form-group">
+            <label for="month">Kỳ thống kê</label>
+            <input type="month" id="month"
+                   name="month" value="{{ selected_month }}">
         </div>
-        <div class="col-auto">
-            <button type="submit" class="btn btn-primary">Lọc theo tháng</button>
-            <a href="{% url 'finance:dashboard' %}" class="btn btn-outline-secondary">Tất cả các kỳ</a>
+
+        <div class="button-group">
+            <button type="submit" class="btn btn-primary">
+                <i class="fa-solid fa-filter"></i>
+                Lọc theo tháng
+            </button>
+
+            <a href="{% url 'finance:dashboard' %}"
+               class="btn btn-secondary">
+                Tất cả các kỳ
+            </a>
         </div>
+
     </form>
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-3">
-            <div class="card border-primary h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Đã thu học phí</div>
-                    <div class="fs-5 fw-bold text-primary">{{ total_collected|floatformat:0 }} đ</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-warning h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Học phí còn nợ</div>
-                    <div class="fs-5 fw-bold text-warning">{{ total_unpaid|floatformat:0 }} đ</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-danger h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Tổng lương giáo viên</div>
-                    <div class="fs-5 fw-bold text-danger">{{ total_payroll|floatformat:0 }} đ</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-3">
-            <div class="card border-success h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Chênh lệch Thu - Lương</div>
-                    <div class="fs-5 fw-bold text-success">{{ net_balance|floatformat:0 }} đ</div>
-                </div>
-            </div>
-        </div>
+</div>
+
+
+<!-- THONG KE TAI CHINH -->
+
+<div class="finance-stat-grid">
+
+    <div class="card finance-stat-card finance-blue">
+        <i class="fa-solid fa-money-bill-wave"></i>
+        <p>Đã thu học phí</p>
+        <strong>{{ total_collected|floatformat:0 }} đ</strong>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-md-6">
-            <div class="card border-info h-100">
-                <div class="card-body">
-                    <div class="text-muted small">
-                        Học viên mới {% if selected_month %}(kỳ {{ selected_month }}){% else %}(tháng hiện tại){% endif %}
-                    </div>
-                    <div class="fs-5 fw-bold text-info">{{ new_students_count }} học viên</div>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-6">
-            <div class="card border-secondary h-100">
-                <div class="card-body">
-                    <div class="text-muted small">Tỷ lệ đi học chuyên cần</div>
-                    <div class="fs-5 fw-bold text-secondary">
-                        {% if attendance_rate is not None %}
-                            {{ attendance_rate }}%
-                        {% else %}
-                            Chưa có dữ liệu điểm danh
-                        {% endif %}
-                    </div>
-                </div>
-            </div>
-        </div>
+    <div class="card finance-stat-card finance-orange">
+        <i class="fa-solid fa-clock"></i>
+        <p>Học phí còn nợ</p>
+        <strong>{{ total_unpaid|floatformat:0 }} đ</strong>
     </div>
 
-    <div class="row g-3 mb-4">
-        <div class="col-lg-7">
-            <div class="card h-100 shadow-sm">
-                <div class="card-header fw-semibold">Biểu đồ Thu học phí &amp; Lương giáo viên theo tháng</div>
-                <div class="card-body">
-                    <canvas id="financeChart" height="120"></canvas>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-5">
-            <div class="card h-100 shadow-sm">
-                <div class="card-header fw-semibold">Biểu đồ Tăng trưởng Học viên mới</div>
-                <div class="card-body">
-                    <canvas id="studentGrowthChart" height="165"></canvas>
-                </div>
-            </div>
-        </div>
+    <div class="card finance-stat-card finance-red">
+        <i class="fa-solid fa-wallet"></i>
+        <p>Tổng lương giáo viên</p>
+        <strong>{{ total_payroll|floatformat:0 }} đ</strong>
     </div>
 
-    <div class="row g-3">
-        <div class="col-lg-6">
-            <div class="card shadow-sm h-100">
-                <div class="card-header fw-semibold bg-primary text-white">Các lớp sắp khai giảng</div>
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover mb-0 bg-white">
-                        <thead class="table-light">
-                            <tr><th>Mã lớp</th><th>Tên lớp</th><th>Phòng</th><th>Ngày KG</th></tr>
-                        </thead>
-                        <tbody>
-                            {% for cls in upcoming_classes %}
-                                <tr>
-                                    <td><strong>{{ cls.code }}</strong></td>
-                                    <td><a href="{% url 'catalog:class_detail' cls.pk %}">{{ cls.name }}</a></td>
-                                    <td>{{ cls.room.name }}</td>
-                                    <td>{{ cls.start_date|date:"d/m/Y"|default:"Chưa ấn định" }}</td>
-                                </tr>
-                            {% empty %}
-                                <tr><td colspan="4" class="text-center text-muted py-3">Không có lớp nào đang chờ khai giảng.</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
+    <div class="card finance-stat-card finance-green">
+        <i class="fa-solid fa-scale-balanced"></i>
+        <p>Chênh lệch Thu - Lương</p>
+        <strong>{{ net_balance|floatformat:0 }} đ</strong>
+    </div>
+
+</div>
+
+
+<!-- THONG KE HOC VU -->
+
+<div class="finance-two-grid">
+
+    <div class="card finance-stat-card finance-blue">
+
+        <i class="fa-solid fa-user-plus"></i>
+
+        <p>
+            Học viên mới
+            {% if selected_month %}
+                (kỳ {{ selected_month }})
+            {% else %}
+                (tháng hiện tại)
+            {% endif %}
+        </p>
+
+        <strong>{{ new_students_count }} học viên</strong>
+
+    </div>
+
+    <div class="card finance-stat-card finance-green">
+
+        <i class="fa-solid fa-user-check"></i>
+
+        <p>Tỷ lệ đi học chuyên cần</p>
+
+        <strong>
+            {% if attendance_rate is not None %}
+                {{ attendance_rate }}%
+            {% else %}
+                Chưa có dữ liệu điểm danh
+            {% endif %}
+        </strong>
+
+    </div>
+
+</div>
+
+
+<!-- BIEU DO -->
+
+<div class="finance-two-grid">
+
+    <div class="card">
+
+        <h2 class="section-title">
+            <i class="fa-solid fa-chart-column"></i>
+            Thu học phí và lương giáo viên
+        </h2>
+
+        <div class="finance-chart">
+            <canvas id="financeChart"></canvas>
         </div>
 
-        <div class="col-lg-6">
-            <div class="card shadow-sm h-100 border-danger">
-                <div class="card-header fw-semibold bg-danger text-white">Cảnh báo học viên vắng học nhiều</div>
-                <div class="table-responsive">
-                    <table class="table table-sm table-hover mb-0 bg-white">
-                        <thead class="table-light">
-                            <tr><th>Học viên</th><th>Phụ huynh</th><th>SĐT liên hệ</th><th>Số buổi vắng</th></tr>
-                        </thead>
-                        <tbody>
-                            {% for st in high_absence_students %}
-                                <tr>
-                                    <td><strong>{{ st.student__student_code }}</strong> - {{ st.student__full_name }}</td>
-                                    <td>{{ st.student__parent_name }}</td>
-                                    <td>{{ st.student__parent_phone }}</td>
-                                    <td><span class="badge bg-danger">{{ st.absent_count }} buổi</span></td>
-                                </tr>
-                            {% empty %}
-                                <tr><td colspan="4" class="text-center text-muted py-3">Chưa có học viên nào vắng học.</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
     </div>
+
+    <div class="card">
+
+        <h2 class="section-title">
+            <i class="fa-solid fa-chart-line"></i>
+            Tăng trưởng học viên mới
+        </h2>
+
+        <div class="finance-chart">
+            <canvas id="studentGrowthChart"></canvas>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- CAC LOP SAP KHAI GIANG -->
+
+<div class="card">
+
+    <h2 class="section-title">
+        <i class="fa-solid fa-school"></i>
+        Các lớp sắp khai giảng
+    </h2>
+
+    <div class="table-responsive">
+
+        <table class="data-table finance-small-table">
+
+            <thead>
+                <tr>
+                    <th>Mã lớp</th>
+                    <th>Tên lớp</th>
+                    <th>Phòng</th>
+                    <th>Ngày khai giảng</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for cls in upcoming_classes %}
+
+                <tr>
+
+                    <td>
+                        <span class="badge badge-info">
+                            {{ cls.code }}
+                        </span>
+                    </td>
+
+                    <td>
+                        <a class="class-name"
+                           href="{% url 'catalog:class_detail' cls.pk %}">
+                            {{ cls.name }}
+                        </a>
+                    </td>
+
+                    <td>{{ cls.room.name }}</td>
+
+                    <td>
+                        {{ cls.start_date|date:"d/m/Y"|default:"Chưa ấn định" }}
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="4" class="empty-state">
+                        Không có lớp nào đang chờ khai giảng.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<!-- CANH BAO HOC VIEN VANG -->
+
+<div class="card">
+
+    <h2 class="section-title finance-warning-title">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        Cảnh báo học viên vắng học nhiều
+    </h2>
+
+    <div class="table-responsive">
+
+        <table class="data-table finance-small-table">
+
+            <thead>
+                <tr>
+                    <th>Học viên</th>
+                    <th>Phụ huynh</th>
+                    <th>SĐT liên hệ</th>
+                    <th>Số buổi vắng</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for st in high_absence_students %}
+
+                <tr>
+
+                    <td>
+                        <span class="badge badge-info">
+                            {{ st.student__student_code }}
+                        </span>
+                        {{ st.student__full_name }}
+                    </td>
+
+                    <td>{{ st.student__parent_name }}</td>
+
+                    <td>{{ st.student__parent_phone }}</td>
+
+                    <td>
+                        <span class="finance-status status-overdue">
+                            {{ st.absent_count }} buổi
+                        </span>
+                    </td>
+
+                </tr>
+
+                {% empty %}
+
+                <tr>
+                    <td colspan="4" class="empty-state">
+                        Chưa có học viên nào vắng học.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
 </div>
 
 {{ chart_labels|json_script:"chart-labels-data" }}
@@ -169,59 +311,106 @@
 {{ student_growth_labels|json_script:"growth-labels-data" }}
 {{ student_growth_counts|json_script:"growth-counts-data" }}
 
+{% endblock %}
+
+
+{% block extra_js %}
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
 <script>
-    const labels = JSON.parse(document.getElementById("chart-labels-data").textContent);
-    const revenueData = JSON.parse(document.getElementById("chart-revenue-data").textContent);
-    const payrollData = JSON.parse(document.getElementById("chart-payroll-data").textContent);
+
+    const labels = JSON.parse(
+        document.getElementById("chart-labels-data").textContent
+    );
+
+    const revenueData = JSON.parse(
+        document.getElementById("chart-revenue-data").textContent
+    );
+
+    const payrollData = JSON.parse(
+        document.getElementById("chart-payroll-data").textContent
+    );
+
     const ctx = document.getElementById("financeChart");
 
     new Chart(ctx, {
+
         type: "bar",
+
         data: {
             labels: labels,
             datasets: [
                 {
                     label: "Thu học phí (đ)",
                     data: revenueData,
-                    backgroundColor: "rgba(13, 110, 253, 0.7)"
+                    backgroundColor: "#60a5fa",
+                    borderRadius: 6
                 },
                 {
                     label: "Lương giáo viên (đ)",
                     data: payrollData,
-                    backgroundColor: "rgba(220, 53, 69, 0.7)"
+                    backgroundColor: "#fca5a5",
+                    borderRadius: 6
                 }
             ]
         },
+
         options: {
             responsive: true,
-            scales: { y: { beginAtZero: true } }
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
         }
+
     });
 
-    const growthLabels = JSON.parse(document.getElementById("growth-labels-data").textContent);
-    const growthCounts = JSON.parse(document.getElementById("growth-counts-data").textContent);
-    const growthCtx = document.getElementById("studentGrowthChart");
 
-    new Chart(growthCtx, {
+    const growthLabels = JSON.parse(
+        document.getElementById("growth-labels-data").textContent
+    );
+
+    const growthCounts = JSON.parse(
+        document.getElementById("growth-counts-data").textContent
+    );
+
+    new Chart(document.getElementById("studentGrowthChart"), {
+
         type: "line",
+
         data: {
             labels: growthLabels,
             datasets: [
                 {
                     label: "Học viên mới",
                     data: growthCounts,
-                    borderColor: "rgba(25, 135, 84, 0.9)",
-                    backgroundColor: "rgba(25, 135, 84, 0.2)",
+                    borderColor: "#2563eb",
+                    backgroundColor: "rgba(96,165,250,0.2)",
                     fill: true,
-                    tension: 0.25
+                    tension: 0.3,
+                    pointRadius: 4
                 }
             ]
         },
+
         options: {
             responsive: true,
-            scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        precision: 0
+                    }
+                }
+            }
         }
+
     });
+
 </script>
-</body>
-</html>
+
+{% endblock %}

@@ -1,24 +1,120 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-  <meta charset="UTF-8">
-  <title>{{ title }}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-  <div class="container py-4" style="max-width: 720px;">
-    <h3 class="mb-3">{{ title }}</h3>
-    <form method="post" class="card p-4 shadow-sm">
-      {% csrf_token %}
-      {% if form.non_field_errors %}
-        <div class="alert alert-danger">{{ form.non_field_errors }}</div>
-      {% endif %}
-      {{ form.as_p }}
-      <div class="mt-3 d-flex gap-2">
-        <button type="submit" class="btn btn-primary">Lưu lớp học</button>
-        <a href="{% url 'catalog:class_list' %}" class="btn btn-secondary">Quay lại</a>
-      </div>
+
+{% extends 'base.html' %}
+
+{% block title %}
+{{ title }}
+{% endblock %}
+
+{% block content %}
+
+<section class="welcome-banner page-banner">
+
+    <div>
+
+        <h1>{{ title }}</h1>
+
+        <p>Nhập và cập nhật thông tin lớp học trong trung tâm.</p>
+
+    </div>
+
+    <i class="fa-solid fa-school banner-icon"></i>
+
+</section>
+
+
+<div class="card">
+
+    <h2 class="section-title">
+
+        <i class="fa-solid fa-circle-info"></i>
+        Thông tin lớp học
+
+    </h2>
+
+    <form method="post">
+
+        {% csrf_token %}
+
+        {% if form.non_field_errors %}
+
+            <div class="field-error">
+                {{ form.non_field_errors }}
+            </div>
+
+        {% endif %}
+
+        {% for hidden in form.hidden_fields %}
+            {{ hidden }}
+            {% if hidden.errors %}
+                <div class="field-error">
+                    {{ hidden.errors }}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <div class="form-grid">
+
+            {% for field in form.visible_fields %}
+
+            <div class="form-group">
+
+                <label for="{{ field.id_for_label }}">
+
+                    {{ field.label }}
+
+                    {% if field.field.required %}
+                        <span class="required-mark">*</span>
+                    {% endif %}
+
+                </label>
+
+                {{ field }}
+
+                {% if field.help_text %}
+
+                    <div class="help-text">
+                        {{ field.help_text }}
+                    </div>
+
+                {% endif %}
+
+                {% if field.errors %}
+
+                    <div class="field-error">
+                        {{ field.errors }}
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        <div class="form-actions">
+
+            <a href="{% url 'catalog:class_list' %}"
+               class="btn btn-secondary">
+
+                <i class="fa-solid fa-arrow-left"></i>
+                Quay lại
+
+            </a>
+
+            <button type="submit"
+                    class="btn btn-primary">
+
+                <i class="fa-solid fa-floppy-disk"></i>
+                Lưu lớp học
+
+            </button>
+
+        </div>
+
     </form>
-  </div>
-</body>
-</html>
+
+</div>
+
+{% endblock %}
