@@ -16,6 +16,14 @@ class Invoice(models.Model):
     student_name = models.CharField(max_length=150, verbose_name="Tên học viên")
     student_code = models.CharField(max_length=50, blank=True, verbose_name="Mã học viên")
     class_name = models.CharField(max_length=150, verbose_name="Tên lớp học")
+    course_class = models.ForeignKey(
+        "catalog.CourseClass",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="invoices",
+        verbose_name="Lớp học liên kết",
+    )
 
     billing_month = models.CharField(max_length=7, verbose_name="Kỳ thu (YYYY-MM)")  # Ví dụ: 2026-12
     tuition_fee = models.DecimalField(max_digits=12, decimal_places=0, verbose_name="Học phí gốc")
@@ -28,9 +36,31 @@ class Invoice(models.Model):
     note = models.TextField(blank=True, verbose_name="Ghi chú")
     created_at = models.DateTimeField(auto_now_add=True)
 
+    
     class Meta:
         ordering = ['-created_at']
-        unique_together = ('student_code', 'class_name', 'billing_month')
+
+        constraints = [
+            models.UniqueConstraint(
+                fields=[
+                    'student_code',
+                    'course_class',
+                    'billing_month'
+                ],
+                condition=models.Q(course_class__isnull=False),
+                name='uniq_invoice_class_month',
+            ),
+            models.UniqueConstraint(
+                fields=[
+                    'student_code',
+                    'class_name',
+                    'billing_month'
+                ],
+                condition=models.Q(course_class__isnull=True),
+                name='uniq_legacy_invoice_month',
+            ),
+        ]
+
 
     def save(self, *args, **kwargs):
         self.total_amount = max(self.tuition_fee - self.discount, 0)
