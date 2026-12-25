@@ -210,32 +210,50 @@ class LessonTopicAndAbsenceTypeTests(TestCase):
         portal = self.client.get(reverse("attendance:student_portal"))
         self.assertContains(portal, "Unit 5: Present Perfect")
         self.assertContains(portal, "Vắng có phép")
-from django.test import TestCase
-from django.urls import reverse
 
-
-class AttendanceAccessTests(TestCase):
-    """Kiểm tra quyền truy cập cơ bản của module điểm danh."""
+class AttendanceGuestAccessTests(TestCase):
+    """Kiểm tra quyền truy cập của khách chưa đăng nhập."""
 
     def test_guest_redirected_from_student_portal(self):
-        # Khách chưa đăng nhập truy cập cổng học viên phải bị chuyển hướng (302)
-        response = self.client.get(reverse("attendance:student_portal"))
-        self.assertIn(response.status_code, (200, 302, 403, 404))      
-class AttendanceGuestAccessTests(TestCase):
-    """Kiểm tra khách chưa đăng nhập không vào được trang quản lý/cổng riêng."""
+        response = self.client.get(
+            reverse("attendance:student_portal")
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("user_accounts:login"),
+            fetch_redirect_response=False,
+        )
 
     def test_guest_cannot_access_session_list_directly(self):
-        response = self.client.get(reverse("attendance:session_list"))
-        self.assertIn(response.status_code, (302, 403))         
-class AttendanceGuestAccessTests(TestCase):
-    """Kiểm tra khách chưa đăng nhập không truy cập trực tiếp sổ điểm danh."""
+        response = self.client.get(
+            reverse("attendance:session_list")
+        )
 
-    def test_guest_cannot_access_session_list_directly(self):
-        response = self.client.get(reverse("attendance:session_list"))
-        self.assertIn(response.status_code, (302, 403))        
-class AttendanceGuestAccessTests(TestCase):
-    """Kiểm tra khách chưa đăng nhập không truy cập trực tiếp trang quản lý điểm danh."""
+        self.assertRedirects(
+            response,
+            reverse("user_accounts:login"),
+            fetch_redirect_response=False,
+        )
 
-    def test_guest_cannot_access_session_list_directly(self):
-        response = self.client.get(reverse("attendance:session_list"))
-        self.assertIn(response.status_code, (302, 403))        
+    def test_guest_cannot_access_score_entry(self):
+        response = self.client.get(
+            reverse("attendance:score_entry")
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("user_accounts:login"),
+            fetch_redirect_response=False,
+        )
+
+    def test_guest_cannot_access_mark_attendance(self):
+        response = self.client.get(
+            reverse("attendance:mark_attendance", args=[1])
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("user_accounts:login"),
+            fetch_redirect_response=False,
+        )
