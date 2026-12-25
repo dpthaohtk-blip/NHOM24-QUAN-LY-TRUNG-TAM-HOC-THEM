@@ -1,5 +1,5 @@
 from decimal import Decimal, InvalidOperation
-
+from django.utils import timezone
 from django.contrib import messages
 from django.db import transaction
 from django.db.models import Count
@@ -52,17 +52,22 @@ def session_list(request):
         },
     )
 
+
 @role_required(allowed_roles=["admin", "staff", "teacher"])
 def mark_attendance(request, session_id):
-    """Trang điểm danh nhanh theo từng buổi học (Có mặt / Vắng có phép / Vắng không phép / Đi muộn) + Nội dung bài giảng."""
     session = get_object_or_404(
-        LessonSession.objects.select_related("course_class", "room", "teacher"),
+        LessonSession.objects.select_related(
+            "course_class", "room", "teacher"
+        ),
         pk=session_id,
     )
+
     role = _get_user_role(request.user)
 
     if role == "teacher" and session.teacher_id != request.user.id:
-        return HttpResponseForbidden("Bạn không phụ trách buổi học này.")
+        return HttpResponseForbidden(
+            "Bạn không phụ trách buổi học này."
+        )
 
     enrollments = (
         Enrollment.objects
@@ -70,24 +75,75 @@ def mark_attendance(request, session_id):
         .filter(course_class=session.course_class, status="active")
         .order_by("student__full_name")
     )
-    valid_statuses = {code for code, _ in Attendance.STATUS_CHOICES}
+
+    valid_statuses = {
+        code for code, _ in Attendance.UI_STATUS_CHOICES
+    }
 
     if request.method == "POST":
-        if not enrollments.exists():
-            messages.warning(request, "Lớp chưa có học viên đang học để điểm danh.")
-            return redirect("attendance:mark_attendance", session_id=session.id)
 
-        saved_count = 0
-        lesson_topic = request.POST.get("lesson_topic", "").strip()
+        # Không cho điểm danh buổi học đã hủy
+        if session.status == "CANCELLED":
+            messages.error(
+                request, "Không thể điểm danh buổi học đã hủy."
+            )
+            return redirect("attendance:session_list")
+
+        # Kiểm tra thời gian bắt đầu và kết thúc
+        now = timezone.localtime()
+        current_time = (now.date(), now.time())
+        start = (session.lesson_date, session.start_time)
+        end = (session.lesson_date, session.end_time)
+
+        if current_time < start:
+            messages.warning(
+                request, "Buổi học chưa bắt đầu."
+            )
+            return redirect("attendance:session_list")
+
+        enrollment_list = list(enrollments)
+
+        if not enrollment_list:
+            messages.warning(
+                request, "Lớp chưa có học viên đang học."
+            )
+            return redirect(
+                "attendance:mark_attendance",
+                session_id=session.id
+            )
+
+        # Kiểm tra toàn bộ trạng thái trước khi lưu
+        attendance_data = []
+
+        for enrollment in enrollment_list:
+            student = enrollment.student
+
+            status = request.POST.get(
+                f"status_{student.id}", ""
+            ).strip()
+
+            note = request.POST.get(
+                f"note_{student.id}", ""
+            ).strip()
+
+            if status not in valid_statuses:
+                messages.error(
+                    request,
+                    f"Vui lòng chọn trạng thái hợp lệ cho {student.full_name}."
+                )
+                return redirect(
+                    "attendance:mark_attendance",
+                    session_id=session.id
+                )
+
+            attendance_data.append((student, status, note))
+
+        lesson_topic = request.POST.get(
+            "lesson_topic", ""
+        ).strip()
+
         with transaction.atomic():
-            for enrollment in enrollments:
-                student = enrollment.student
-                status = request.POST.get(f"status_{student.id}", "present").strip()
-                note = request.POST.get(f"note_{student.id}", "").strip()
-
-                if status not in valid_statuses:
-                    status = "present"
-
+            for student, status, note in attendance_data:
                 Attendance.objects.update_or_create(
                     session=session,
                     student=student,
@@ -97,26 +153,51 @@ def mark_attendance(request, session_id):
                         "marked_by": request.user,
                     },
                 )
-                saved_count += 1
 
             session.lesson_topic = lesson_topic
-            if saved_count > 0 and session.status == "SCHEDULED":
-                session.status = "COMPLETED"
-            session.save(update_fields=["lesson_topic", "status", "updated_at"])
 
-        messages.success(request, f"Đã lưu điểm danh và nội dung buổi học cho {saved_count} học viên.")
-        return redirect("attendance:mark_attendance", session_id=session.id)
+            # Chỉ hoàn thành sau giờ kết thúc buổi học
+            if current_time >= end and session.status == "SCHEDULED":
+                session.status = "COMPLETED"
+
+            session.save(
+                update_fields=[
+                    "lesson_topic",
+                    "status",
+                    "updated_at"
+                ]
+            )
+
+        messages.success(
+            request,
+            f"Đã lưu điểm danh cho {len(attendance_data)} học viên."
+        )
+
+        if session.status == "SCHEDULED":
+            messages.info(
+                request,
+                "Vui lòng lưu lại điểm danh sau khi buổi học kết thúc để xác nhận hoàn thành."
+            )
+
+        return redirect(
+            "attendance:mark_attendance",
+            session_id=session.id
+        )
 
     existing = {
         att.student_id: att
         for att in Attendance.objects.filter(session=session)
     }
+
     rows = []
+
     for enrollment in enrollments:
         att = existing.get(enrollment.student_id)
-        cur_status = att.status if att else "present"
+        cur_status = att.status if att else ""
+
         if cur_status == "absent":
             cur_status = "absent_unexcused"
+
         rows.append({
             "student": enrollment.student,
             "status": cur_status,
