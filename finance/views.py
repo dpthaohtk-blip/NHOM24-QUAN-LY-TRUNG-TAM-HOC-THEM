@@ -178,38 +178,63 @@ def generate_monthly_invoices(request):
         messages.warning(request, "Chưa có học viên nào đang ghi danh học để sinh hóa đơn.")
         return redirect('finance:invoice_list')
 
-    existing_pairs = set(
-        Invoice.objects
-        .filter(billing_month=billing_month)
-        .values_list('student_code', 'class_name')
-    )
+    
+    if Invoice.objects.filter(
+        billing_month=billing_month,
+        course_class__isnull=True
+    ).exists():
+        messages.error(
+            request,
+            "Kỳ thu còn hóa đơn chưa liên kết lớp học."
+        )
+        return redirect('finance:invoice_list')
 
     created_count = 0
+
     for enrollment in active_enrollments:
         student = enrollment.student
         course_class = enrollment.course_class
-        pair = (student.student_code, course_class.name)
-        if pair in existing_pairs:
-            continue
 
-        class_fee = getattr(course_class, 'tuition_fee', None)
-        tuition_fee = Decimal(str(class_fee)) if class_fee else default_fee
-        discount_pct = getattr(enrollment, 'discount_percent', 0) or 0
-        discount_amount = (tuition_fee * Decimal(discount_pct) / Decimal('100')).quantize(Decimal('1'))
-
-        code = f"HD-{billing_month.replace('-', '')}-{uuid.uuid4().hex[:5].upper()}"
-        Invoice.objects.create(
-            invoice_code=code,
-            student_code=student.student_code,
-            student_name=student.full_name,
-            class_name=course_class.name,
-            billing_month=billing_month,
-            tuition_fee=tuition_fee,
-            discount=discount_amount,
-            due_date=due_date,
+        class_fee = getattr(
+            course_class, 'tuition_fee', None
         )
-        existing_pairs.add(pair)
-        created_count += 1
+
+        tuition_fee = (
+            Decimal(str(class_fee))
+            if class_fee else default_fee
+        )
+
+        discount_pct = getattr(
+            enrollment, 'discount_percent', 0
+        ) or 0
+
+        discount_amount = (
+            tuition_fee * Decimal(discount_pct)
+            / Decimal('100')
+        ).quantize(Decimal('1'))
+
+        code = (
+            f"HD-{billing_month.replace('-', '')}-"
+            f"{uuid.uuid4().hex[:5].upper()}"
+        )
+
+        invoice, created = Invoice.objects.get_or_create(
+            student_code=student.student_code,
+            course_class=course_class,
+            billing_month=billing_month,
+            defaults={
+                'invoice_code': code,
+                'student_name': student.full_name,
+                'class_name': course_class.name,
+                'tuition_fee': tuition_fee,
+                'discount': discount_amount,
+                'due_date': due_date,
+            },
+        )
+
+        if created:
+            created_count += 1
+
 
     messages.success(request, f"Đã sinh tự động {created_count} hóa đơn cho kỳ {billing_month}.")
     return redirect('finance:invoice_list')
