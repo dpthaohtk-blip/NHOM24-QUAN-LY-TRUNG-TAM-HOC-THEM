@@ -126,6 +126,20 @@ def export_invoices_csv(request):
     return response
 
 
+def _parse_positive_money(raw_value):
+    amount = Decimal(raw_value)
+
+    if (
+        not amount.is_finite()
+        or amount <= 0
+        or amount > Decimal("999999999999")
+        or amount != amount.to_integral_value()
+    ):
+        raise ValueError("Số tiền không hợp lệ.")
+
+    return amount
+
+
 @role_required(allowed_roles=['admin', 'staff'])
 @require_POST
 def generate_monthly_invoices(request):
@@ -137,15 +151,19 @@ def generate_monthly_invoices(request):
     due_date_str = request.POST.get('due_date', '').strip()
     default_fee_raw = request.POST.get('default_tuition_fee', '800000').strip()
 
-    if not billing_month or not due_date_str:
-        messages.error(request, "Vui lòng nhập đầy đủ kỳ thu và hạn thanh toán.")
+    if (
+        len(billing_month) != 7
+        or not _parse_billing_month(billing_month)
+        or not due_date_str
+    ):
+        messages.error(request, "Kỳ thu hoặc hạn thanh toán không hợp lệ.")
         return redirect('finance:invoice_list')
 
     try:
         due_date = date.fromisoformat(due_date_str)
-        default_fee = Decimal(default_fee_raw or '800000')
-        if default_fee <= 0:
-            raise InvalidOperation
+        default_fee = _parse_positive_money(
+              default_fee_raw or '800000'
+        )
     except (ValueError, InvalidOperation):
         messages.error(request, "Hạn thanh toán hoặc mức học phí mặc định không hợp lệ.")
         return redirect('finance:invoice_list')
@@ -197,36 +215,70 @@ def generate_monthly_invoices(request):
     return redirect('finance:invoice_list')
 
 
+
 @role_required(allowed_roles=['admin', 'staff'])
 @require_POST
 def record_payment(request, invoice_id):
-    """Ghi nhận giao dịch thanh toán cho hóa đơn và tự động cập nhật trạng thái."""
-    invoice = get_object_or_404(Invoice, id=invoice_id)
+    """Ghi nhận giao dịch thanh toán học phí."""
+
     try:
-        amount = Decimal(request.POST.get('amount', '0'))
-    except InvalidOperation:
-        messages.error(request, "Số tiền thanh toán không hợp lệ.")
+        amount = _parse_positive_money(
+            request.POST.get('amount', '').strip()
+        )
+    except (ValueError, InvalidOperation):
+        messages.error(
+            request, "Số tiền thanh toán không hợp lệ."
+        )
         return redirect('finance:invoice_list')
 
-    payment_method = request.POST.get('payment_method', 'CASH')
-    note = request.POST.get('note', '')
+    payment_method = request.POST.get(
+        'payment_method', 'CASH'
+    ).strip()
 
-    if amount <= 0:
-        messages.error(request, "Số tiền thanh toán phải lớn hơn 0.")
-    elif amount > invoice.remaining_amount:
+    valid_methods = {
+        code for code, _ in Payment.METHOD_CHOICES
+    }
+
+    if payment_method not in valid_methods:
         messages.error(
-            request,
-            f"Số tiền thu ({amount:,.0f}đ) vượt quá số tiền còn nợ ({invoice.remaining_amount:,.0f}đ)."
+            request, "Phương thức thanh toán không hợp lệ."
         )
-    else:
+        return redirect('finance:invoice_list')
+
+    note = request.POST.get('note', '').strip()
+
+    if len(note) > 255:
+        messages.error(
+            request, "Ghi chú không được vượt quá 255 ký tự."
+        )
+        return redirect('finance:invoice_list')
+
+    with transaction.atomic():
+        invoice = get_object_or_404(
+            Invoice.objects.select_for_update(),
+            id=invoice_id
+        )
+
+        if amount > invoice.remaining_amount:
+            messages.error(
+                request,
+                "Số tiền thanh toán vượt quá số tiền còn nợ."
+            )
+            return redirect('finance:invoice_list')
+
         Payment.objects.create(
             invoice=invoice,
             amount=amount,
             payment_method=payment_method,
-            collected_by=request.user if request.user.is_authenticated else None,
+            collected_by=request.user,
             note=note,
         )
-        messages.success(request, f"Đã ghi nhận thu {amount:,.0f}đ cho hóa đơn {invoice.invoice_code}.")
+
+    messages.success(
+        request,
+        f"Đã ghi nhận thu {amount:,.0f}đ cho hóa đơn {invoice.invoice_code}."
+    )
+
     return redirect('finance:invoice_list')
 
 

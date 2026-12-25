@@ -12,7 +12,9 @@ from django.urls import reverse
 from catalog.models import CourseClass, Enrollment, Room, StudentProfile, Subject
 from finance.models import Invoice, Payment, TeacherPayroll
 from finance.views import generate_monthly_payrolls
-
+from datetime import timedelta
+from django.utils import timezone
+from django.contrib.auth import get_user_model
 
 class FinanceModuleTests(TestCase):
     """Kiểm thử nghiệp vụ học phí, lương giáo viên, dashboard, phân quyền và tối ưu SQL."""
@@ -255,3 +257,87 @@ class TeacherIncomeAndReceiptTests(TestCase):
         self.client.force_login(self.other_student)
         denied_resp = self.client.get(reverse("finance:invoice_receipt", args=[self.invoice.id]))
         self.assertEqual(denied_resp.status_code, 403)
+
+class PaymentValidationTests(TestCase):
+
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="admin_finance_test",
+            password="TestFinance123!"
+        )
+
+        self.admin.userprofile.role = "admin"
+        self.admin.userprofile.save()
+
+        self.client.force_login(self.admin)
+
+        self.invoice = Invoice.objects.create(
+            invoice_code="HD_TEST001",
+            student_code="HV_TEST001",
+            student_name="Hoc vien kiem thu",
+            class_name="Toan 12",
+            billing_month="2026-12",
+            tuition_fee=Decimal("800000"),
+            discount=Decimal("0"),
+            due_date=timezone.localdate() + timedelta(days=7),
+        )
+
+        self.url = reverse(
+            "finance:record_payment",
+            args=[self.invoice.id]
+        )
+
+    def test_invalid_payment_amounts(self):
+        for amount in ["0", "-1000", "abc", "NaN",
+                       "Infinity", "1000.5", "900000"]:
+            with self.subTest(amount=amount):
+                self.client.post(self.url, {
+                    "amount": amount,
+                    "payment_method": "CASH",
+                })
+
+                self.assertFalse(
+                    Payment.objects.filter(
+                        invoice=self.invoice
+                    ).exists()
+                )
+
+    def test_invalid_payment_method(self):
+        self.client.post(self.url, {
+            "amount": "100000",
+            "payment_method": "INVALID",
+        })
+
+        self.assertFalse(
+            Payment.objects.filter(
+                invoice=self.invoice
+            ).exists()
+        )
+
+    def test_valid_payment(self):
+        self.client.post(self.url, {
+            "amount": "100000",
+            "payment_method": "CASH",
+        })
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(
+            self.invoice.paid_amount,
+            Decimal("100000")
+        )
+
+        self.assertEqual(
+            self.invoice.status, "PARTIAL"
+        )
+
+    def test_full_discount_invoice_is_paid(self):
+        self.invoice.discount = self.invoice.tuition_fee
+        self.invoice.save()
+
+        self.assertEqual(
+            self.invoice.total_amount,
+            Decimal("0")
+        )
+
+        self.assertEqual(self.invoice.status, "PAID")
