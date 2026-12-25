@@ -211,3 +211,66 @@ class StudentMyInvoicesTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Học phí của tôi")
         self.assertContains(response, reverse("finance:my_invoices"))
+
+class AccountSecurityTests(TestCase):
+
+    def setUp(self):
+        self.admin_user = User.objects.create_user(
+            username="admin_security",
+            password="SecureAdmin123!"
+        )
+        self.admin_user.userprofile.role = "admin"
+        self.admin_user.userprofile.save()
+
+        self.superuser = User.objects.create_superuser(
+            username="root_security",
+            password="SecureRoot123!"
+        )
+        self.superuser.userprofile.role = "admin"
+        self.superuser.userprofile.save()
+
+        self.client.force_login(self.admin_user)
+        self.url = reverse("user_accounts:user_list_admin")
+
+    def test_admin_cannot_lock_superuser(self):
+        self.client.post(self.url, {
+            "action": "toggle_active",
+            "user_id": self.superuser.id,
+        })
+
+        self.superuser.refresh_from_db()
+        self.assertTrue(self.superuser.is_active)
+
+    def test_admin_cannot_change_superuser_role(self):
+        self.client.post(self.url, {
+            "action": "update_role",
+            "user_id": self.superuser.id,
+            "role": "student",
+        })
+
+        self.superuser.userprofile.refresh_from_db()
+        self.assertEqual(self.superuser.userprofile.role, "admin")
+
+    def test_admin_cannot_delete_superuser(self):
+        self.client.post(self.url, {
+            "action": "delete_user",
+            "user_id": self.superuser.id,
+        })
+
+        self.assertTrue(
+            User.objects.filter(pk=self.superuser.id).exists()
+        )
+
+    def test_admin_cannot_create_weak_password(self):
+        self.client.post(self.url, {
+            "action": "create",
+            "username": "weak_password_user",
+            "password": "123456",
+            "role": "student",
+        })
+
+        self.assertFalse(
+            User.objects.filter(
+                username="weak_password_user"
+            ).exists()
+        )
