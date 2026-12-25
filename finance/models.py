@@ -34,7 +34,7 @@ class Invoice(models.Model):
 
     def save(self, *args, **kwargs):
         self.total_amount = max(self.tuition_fee - self.discount, 0)
-        if self.paid_amount >= self.total_amount and self.total_amount > 0:
+        if self.paid_amount >= self.total_amount:
             self.status = 'PAID'
         elif self.paid_amount > 0:
             self.status = 'PARTIAL'
