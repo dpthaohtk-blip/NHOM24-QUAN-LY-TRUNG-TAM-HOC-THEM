@@ -343,9 +343,92 @@ class PaymentValidationTests(TestCase):
             self.invoice.total_amount,
             Decimal("0")
         )
-
         self.assertEqual(self.invoice.status, "PAID")
+    def test_overdue_invoice_is_refreshed(self):
+        Invoice.objects.filter(pk=self.invoice.pk).update(
+            due_date=timezone.localdate() - timedelta(days=1)
+        )
 
+        response = self.client.get(
+            reverse("finance:invoice_list"),
+            {"status": "OVERDUE"}
+        )
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.invoice.status, "OVERDUE")
+        self.assertContains(
+            response, self.invoice.invoice_code
+        )
+
+    def test_partial_payment_overdue(self):
+        self.invoice.due_date = (
+            timezone.localdate() - timedelta(days=1)
+        )
+        self.invoice.save()
+
+        Payment.objects.create(
+            invoice=self.invoice,
+            amount=Decimal("200000")
+        )
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(self.invoice.status, "OVERDUE")
+        self.assertEqual(
+            self.invoice.remaining_amount,
+            Decimal("600000")
+        )
+
+    def test_delete_payment_updates_invoice(self):
+        payment = Payment.objects.create(
+            invoice=self.invoice,
+            amount=Decimal("800000")
+        )
+
+        payment.delete()
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(self.invoice.paid_amount, 0)
+        self.assertEqual(self.invoice.status, "UNPAID")
+
+    def test_bulk_delete_payments(self):
+        Payment.objects.create(
+            invoice=self.invoice,
+            amount=Decimal("200000")
+        )
+
+        Payment.objects.create(
+            invoice=self.invoice,
+            amount=Decimal("300000")
+        )
+
+        Payment.objects.filter(
+            invoice=self.invoice
+        ).delete()
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(self.invoice.paid_amount, 0)
+        self.assertEqual(self.invoice.status, "UNPAID")
+
+    def test_repeated_payment_cannot_overpay(self):
+        for _ in range(2):
+            self.client.post(self.url, {
+                "amount": "500000",
+                "payment_method": "CASH",
+            })
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(self.invoice.paid_amount, 500000)
+        self.assertEqual(
+            Payment.objects.filter(
+                invoice=self.invoice
+            ).count(),
+            1
+        )
 class InvoiceClassRelationTests(TestCase):
 
     def setUp(self):

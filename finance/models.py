@@ -2,6 +2,9 @@ from django.db import models
 from django.conf import settings
 from django.utils import timezone
 from decimal import Decimal
+from django.db import transaction
+from django.db.models.signals import post_save, post_delete
+from django.dispatch import receiver
 
 class Invoice(models.Model):
     STATUS_CHOICES = [
@@ -62,17 +65,50 @@ class Invoice(models.Model):
         ]
 
 
-    def save(self, *args, **kwargs):
-        self.total_amount = max(self.tuition_fee - self.discount, 0)
+    def calculate_status(self):
         if self.paid_amount >= self.total_amount:
-            self.status = 'PAID'
-        elif self.paid_amount > 0:
-            self.status = 'PARTIAL'
-        elif self.due_date and self.due_date < timezone.localdate():
-            self.status = 'OVERDUE'
-        else:
-            self.status = 'UNPAID'
+            return "PAID"
+
+        if self.due_date and self.due_date < timezone.localdate():
+            return "OVERDUE"
+
+        if self.paid_amount > 0:
+            return "PARTIAL"
+
+        return "UNPAID"
+
+    def save(self, *args, **kwargs):
+        self.total_amount = max(
+            self.tuition_fee - self.discount, Decimal("0")
+        )
+        self.status = self.calculate_status()
         super().save(*args, **kwargs)
+
+    @classmethod
+    def refresh_statuses(cls, queryset=None):
+        if queryset is None:
+            queryset = cls.objects.all()
+
+        new_status = models.Case(
+            models.When(
+                paid_amount__gte=models.F("total_amount"),
+                then=models.Value("PAID"),
+            ),
+            models.When(
+                due_date__lt=timezone.localdate(),
+                then=models.Value("OVERDUE"),
+            ),
+            models.When(
+                paid_amount__gt=0,
+                then=models.Value("PARTIAL"),
+            ),
+            default=models.Value("UNPAID"),
+            output_field=models.CharField(),
+        )
+
+        return queryset.exclude(
+            status=new_status
+        ).update(status=new_status)
 
     @property
     def remaining_amount(self):
@@ -97,23 +133,44 @@ class Payment(models.Model):
     )
     note = models.CharField(max_length=255, blank=True, verbose_name="Ghi chú giao dịch")
 
-    def save(self, *args, **kwargs):
-        super().save(*args, **kwargs)
-        # Tự động cộng dồn số tiền đã trả và cập nhật trạng thái hóa đơn
-        total_paid = sum(p.amount for p in self.invoice.payments.all())
-        self.invoice.paid_amount = total_paid
-        self.invoice.save()
-
-    def delete(self, *args, **kwargs):
-        invoice = self.invoice
-        super().delete(*args, **kwargs)
-        # Khi xóa phiếu thu, tính lại tổng tiền đã đóng và trạng thái hóa đơn
-        invoice.paid_amount = sum(p.amount for p in invoice.payments.all())
-        invoice.save()
 
     def __str__(self):
         return f"Thu {self.amount}đ - {self.invoice.invoice_code}"
+@receiver(post_save, sender=Payment)
+@receiver(post_delete, sender=Payment)
+def update_invoice_payment(sender, instance, using, **kwargs):
+    if kwargs.get("raw", False):
+        return
 
+    with transaction.atomic(using=using):
+        invoice = (
+            Invoice.objects.using(using)
+            .select_for_update()
+            .filter(pk=instance.invoice_id)
+            .first()
+        )
+
+        if invoice is None:
+            return
+
+        total_paid = (
+            Payment.objects.using(using)
+            .filter(invoice_id=invoice.pk)
+            .aggregate(
+                total=models.Sum(
+                    "amount", default=Decimal("0")
+                )
+            )["total"]
+        )
+
+        invoice.paid_amount = total_paid
+
+        Invoice.objects.using(using).filter(
+            pk=invoice.pk
+        ).update(
+            paid_amount=total_paid,
+            status=invoice.calculate_status(),
+        )
 class TeacherPayroll(models.Model):
     STATUS_CHOICES = [
         ("DRAFT", "Nháp"),

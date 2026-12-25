@@ -34,6 +34,7 @@ def _parse_billing_month(billing_month: str):
 @role_required(allowed_roles=['admin', 'staff'])
 def invoice_list(request):
     """Hiển thị danh sách hóa đơn học phí và tổng hợp phải thu / đã thu / còn nợ theo bộ lọc."""
+    Invoice.refresh_statuses()
     status_filter = request.GET.get('status', '')
     month_filter = request.GET.get('month', '')
     class_filter = request.GET.get('class_name', '')
@@ -75,6 +76,7 @@ def invoice_list(request):
 @role_required(allowed_roles=['admin', 'staff'])
 def export_invoices_csv(request):
     """Xuất danh sách hóa đơn học phí & công nợ ra file CSV chuẩn UTF-8 BOM mở trực tiếp bằng Excel."""
+    Invoice.refresh_statuses()
     status_filter = request.GET.get('status', '').strip()
     month_filter = request.GET.get('month', '').strip()
     class_filter = request.GET.get('class_name', '').strip()
@@ -277,19 +279,24 @@ def record_payment(request, invoice_id):
             request, "Ghi chú không được vượt quá 255 ký tự."
         )
         return redirect('finance:invoice_list')
-
     with transaction.atomic():
-        invoice = get_object_or_404(
-            Invoice.objects.select_for_update(),
-            id=invoice_id
+        updated = Invoice.objects.filter(
+            pk=invoice_id,
+            paid_amount__lte=F("total_amount") - amount
+        ).update(
+            paid_amount=F("paid_amount") + amount
         )
 
-        if amount > invoice.remaining_amount:
+        if updated == 0:
+            get_object_or_404(Invoice, pk=invoice_id)
+
             messages.error(
                 request,
                 "Số tiền thanh toán vượt quá số tiền còn nợ."
             )
-            return redirect('finance:invoice_list')
+            return redirect("finance:invoice_list")
+
+        invoice = Invoice.objects.get(pk=invoice_id)
 
         Payment.objects.create(
             invoice=invoice,
@@ -681,6 +688,7 @@ def my_invoices(request):
         .prefetch_related('payments')
         .filter(student_code=student_profile.student_code)
     )
+    Invoice.refresh_statuses(invoices)
     if month_filter:
         invoices = invoices.filter(billing_month=month_filter)
     if status_filter:
@@ -719,7 +727,10 @@ def invoice_receipt(request, invoice_id):
             student = StudentProfile.objects.filter(user=request.user).first()
             if not student or student.student_code != invoice.student_code:
                 return HttpResponseForbidden("Bạn chỉ được xem biên lai học phí của chính mình.")
-
+    Invoice.refresh_statuses(
+        Invoice.objects.filter(pk=invoice.pk)
+    )
+    invoice.refresh_from_db(fields=["status"])
     return render(
         request,
         "finance/invoice_receipt.html",
