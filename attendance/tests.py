@@ -1,7 +1,9 @@
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
-
+from datetime import timedelta
+from django.utils import timezone
+from catalog.models import Enrollment, StudentProfile
 from attendance import models as attendance_models
 
 User = get_user_model()
@@ -137,7 +139,7 @@ class ScheduleIntegrationTests(TestCase):
         self.client.force_login(self.staff)
         session = attendance_models.LessonSession.objects.create(
             course_class=self.class1,
-            lesson_date=date(2026, 12, 7),
+            lesson_date=timezone.localdate() - timedelta(days=1),
             start_time=time(18, 0),
             end_time=time(19, 30),
             room=self.room1,
@@ -235,6 +237,9 @@ class AttendanceGuestAccessTests(TestCase):
             reverse("user_accounts:login"),
             fetch_redirect_response=False,
         )
+    def test_guest_cannot_access_session_list_directly(self):
+        response = self.client.get(reverse("attendance:session_list"))
+        self.assertIn(response.status_code, (302, 403))
 
     def test_guest_cannot_access_score_entry(self):
         response = self.client.get(
@@ -256,4 +261,124 @@ class AttendanceGuestAccessTests(TestCase):
             response,
             reverse("user_accounts:login"),
             fetch_redirect_response=False,
+        )
+
+
+class AttendanceValidationTests(TestCase):
+
+    def setUp(self):
+        self.teacher = _tao_user("gv_validation", "teacher")
+        self.teacher.userprofile.role = "teacher"
+        self.teacher.userprofile.save()
+
+        self.student = StudentProfile.objects.create(
+            student_code="HV_TEST01",
+            full_name="Hoc vien kiem thu",
+            parent_name="Phu huynh kiem thu",
+            parent_phone="0900000001",
+        )
+
+        subject = Subject.objects.create(
+            code="TEST01", name="Toan"
+        )
+
+        room = Room.objects.create(
+            name="P_TEST01", capacity=20
+        )
+
+        course_class = CourseClass.objects.create(
+            code="LOP_TEST01",
+            name="Lop kiem thu",
+            subject=subject,
+            room=room,
+            teacher=self.teacher,
+        )
+
+        Enrollment.objects.create(
+            course_class=course_class,
+            student=self.student,
+            status="active",
+        )
+
+        self.session = attendance_models.LessonSession.objects.create(
+            course_class=course_class,
+            lesson_date=timezone.localdate() - timedelta(days=1),
+            start_time=time(17, 0),
+            end_time=time(18, 30),
+            room=room,
+            teacher=self.teacher,
+        )
+
+        self.client.force_login(self.teacher)
+
+        self.url = reverse(
+            "attendance:mark_attendance",
+            args=[self.session.id]
+        )
+
+    def test_cannot_mark_future_session(self):
+        self.session.lesson_date = (
+            timezone.localdate() + timedelta(days=1)
+        )
+        self.session.save()
+
+        self.client.post(self.url, {
+            f"status_{self.student.id}": "present"
+        })
+
+        self.assertFalse(
+            attendance_models.Attendance.objects.filter(
+                session=self.session
+            ).exists()
+        )
+
+    def test_cannot_mark_cancelled_session(self):
+        self.session.status = "CANCELLED"
+        self.session.save()
+
+        self.client.post(self.url, {
+            f"status_{self.student.id}": "present"
+        })
+
+        self.assertFalse(
+            attendance_models.Attendance.objects.filter(
+                session=self.session
+            ).exists()
+        )
+
+    def test_invalid_attendance_status(self):
+        self.client.post(self.url, {
+            f"status_{self.student.id}": "invalid"
+        })
+
+        self.assertFalse(
+            attendance_models.Attendance.objects.filter(
+                session=self.session
+            ).exists()
+        )
+
+    def test_missing_attendance_status(self):
+        self.client.post(self.url, {})
+
+        self.assertFalse(
+            attendance_models.Attendance.objects.filter(
+                session=self.session
+            ).exists()
+        )
+
+    def test_valid_attendance_completes_past_session(self):
+        self.client.post(self.url, {
+            f"status_{self.student.id}": "present"
+        })
+
+        self.session.refresh_from_db()
+
+        self.assertEqual(self.session.status, "COMPLETED")
+
+        self.assertTrue(
+            attendance_models.Attendance.objects.filter(
+                session=self.session,
+                student=self.student,
+                status="present"
+            ).exists()
         )
