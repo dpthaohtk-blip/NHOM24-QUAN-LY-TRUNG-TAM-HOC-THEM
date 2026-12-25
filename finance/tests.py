@@ -12,7 +12,13 @@ from django.urls import reverse
 from catalog.models import CourseClass, Enrollment, Room, StudentProfile, Subject
 from finance.models import Invoice, Payment, TeacherPayroll
 from finance.views import generate_monthly_payrolls
-
+from datetime import timedelta
+from django.utils import timezone
+from django.contrib.auth import get_user_model
+from catalog.models import (
+    StudentProfile, Subject, Room, CourseClass, Enrollment
+)
+from django.db.models.deletion import ProtectedError
 
 class FinanceModuleTests(TestCase):
     """Kiểm thử nghiệp vụ học phí, lương giáo viên, dashboard, phân quyền và tối ưu SQL."""
@@ -255,3 +261,269 @@ class TeacherIncomeAndReceiptTests(TestCase):
         self.client.force_login(self.other_student)
         denied_resp = self.client.get(reverse("finance:invoice_receipt", args=[self.invoice.id]))
         self.assertEqual(denied_resp.status_code, 403)
+
+class PaymentValidationTests(TestCase):
+
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="admin_finance_test",
+            password="TestFinance123!"
+        )
+
+        self.admin.userprofile.role = "admin"
+        self.admin.userprofile.save()
+
+        self.client.force_login(self.admin)
+
+        self.invoice = Invoice.objects.create(
+            invoice_code="HD_TEST001",
+            student_code="HV_TEST001",
+            student_name="Hoc vien kiem thu",
+            class_name="Toan 12",
+            billing_month="2026-12",
+            tuition_fee=Decimal("800000"),
+            discount=Decimal("0"),
+            due_date=timezone.localdate() + timedelta(days=7),
+        )
+
+        self.url = reverse(
+            "finance:record_payment",
+            args=[self.invoice.id]
+        )
+
+    def test_invalid_payment_amounts(self):
+        for amount in ["0", "-1000", "abc", "NaN",
+                       "Infinity", "1000.5", "900000"]:
+            with self.subTest(amount=amount):
+                self.client.post(self.url, {
+                    "amount": amount,
+                    "payment_method": "CASH",
+                })
+
+                self.assertFalse(
+                    Payment.objects.filter(
+                        invoice=self.invoice
+                    ).exists()
+                )
+
+    def test_invalid_payment_method(self):
+        self.client.post(self.url, {
+            "amount": "100000",
+            "payment_method": "INVALID",
+        })
+
+        self.assertFalse(
+            Payment.objects.filter(
+                invoice=self.invoice
+            ).exists()
+        )
+
+    def test_valid_payment(self):
+        self.client.post(self.url, {
+            "amount": "100000",
+            "payment_method": "CASH",
+        })
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(
+            self.invoice.paid_amount,
+            Decimal("100000")
+        )
+
+        self.assertEqual(
+            self.invoice.status, "PARTIAL"
+        )
+
+    def test_full_discount_invoice_is_paid(self):
+        self.invoice.discount = self.invoice.tuition_fee
+        self.invoice.save()
+
+        self.assertEqual(
+            self.invoice.total_amount,
+            Decimal("0")
+        )
+        self.assertEqual(self.invoice.status, "PAID")
+    def test_overdue_invoice_is_refreshed(self):
+        Invoice.objects.filter(pk=self.invoice.pk).update(
+            due_date=timezone.localdate() - timedelta(days=1)
+        )
+
+        response = self.client.get(
+            reverse("finance:invoice_list"),
+            {"status": "OVERDUE"}
+        )
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.invoice.status, "OVERDUE")
+        self.assertContains(
+            response, self.invoice.invoice_code
+        )
+
+    def test_partial_payment_overdue(self):
+        self.invoice.due_date = (
+            timezone.localdate() - timedelta(days=1)
+        )
+        self.invoice.save()
+
+        Payment.objects.create(
+            invoice=self.invoice,
+            amount=Decimal("200000")
+        )
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(self.invoice.status, "OVERDUE")
+        self.assertEqual(
+            self.invoice.remaining_amount,
+            Decimal("600000")
+        )
+
+    def test_delete_payment_updates_invoice(self):
+        payment = Payment.objects.create(
+            invoice=self.invoice,
+            amount=Decimal("800000")
+        )
+
+        payment.delete()
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(self.invoice.paid_amount, 0)
+        self.assertEqual(self.invoice.status, "UNPAID")
+
+    def test_bulk_delete_payments(self):
+        Payment.objects.create(
+            invoice=self.invoice,
+            amount=Decimal("200000")
+        )
+
+        Payment.objects.create(
+            invoice=self.invoice,
+            amount=Decimal("300000")
+        )
+
+        Payment.objects.filter(
+            invoice=self.invoice
+        ).delete()
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(self.invoice.paid_amount, 0)
+        self.assertEqual(self.invoice.status, "UNPAID")
+
+    def test_repeated_payment_cannot_overpay(self):
+        for _ in range(2):
+            self.client.post(self.url, {
+                "amount": "500000",
+                "payment_method": "CASH",
+            })
+
+        self.invoice.refresh_from_db()
+
+        self.assertEqual(self.invoice.paid_amount, 500000)
+        self.assertEqual(
+            Payment.objects.filter(
+                invoice=self.invoice
+            ).count(),
+            1
+        )
+class InvoiceClassRelationTests(TestCase):
+
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="admin_invoice_relation",
+            password="TestFinance123!"
+        )
+        self.admin.userprofile.role = "admin"
+        self.admin.userprofile.save()
+        self.client.force_login(self.admin)
+
+        teacher = get_user_model().objects.create_user(
+            username="teacher_invoice_test"
+        )
+        teacher.userprofile.role = "teacher"
+        teacher.userprofile.save()
+
+        student = StudentProfile.objects.create(
+            student_code="HV_RELATION",
+            full_name="Hoc vien kiem thu",
+            parent_name="Phu huynh",
+            parent_phone="0900000002",
+        )
+
+        subject = Subject.objects.create(
+            code="MON_REL",
+            name="Toan"
+        )
+
+        room = Room.objects.create(
+            name="P_RELATION",
+            capacity=30
+        )
+
+        self.class1 = CourseClass.objects.create(
+            code="LOP_REL1",
+            name="Toan 12",
+            subject=subject,
+            room=room,
+            teacher=teacher,
+            tuition_fee=Decimal("800000"),
+        )
+
+        self.class2 = CourseClass.objects.create(
+            code="LOP_REL2",
+            name="Toan 12",
+            subject=subject,
+            room=room,
+            teacher=teacher,
+            tuition_fee=Decimal("800000"),
+        )
+
+        for course_class in [self.class1, self.class2]:
+            Enrollment.objects.create(
+                student=student,
+                course_class=course_class,
+                status="active",
+            )
+
+    def generate_invoices(self):
+        self.client.post(
+            reverse("finance:generate_invoices"),
+            {
+                "billing_month": "2026-12",
+                "due_date": (
+                    timezone.localdate() + timedelta(days=7)
+                ).isoformat(),
+                "default_tuition_fee": "800000",
+            }
+        )
+
+    def test_distinct_classes_with_same_name(self):
+        self.generate_invoices()
+
+        self.assertEqual(Invoice.objects.count(), 2)
+
+        self.assertSetEqual(
+            set(Invoice.objects.values_list(
+                "course_class_id", flat=True
+            )),
+            {self.class1.id, self.class2.id}
+        )
+
+    def test_rename_class_does_not_duplicate_invoice(self):
+        self.generate_invoices()
+
+        self.class1.name = "Toan 12 nang cao"
+        self.class1.save()
+
+        self.generate_invoices()
+
+        self.assertEqual(Invoice.objects.count(), 2)
+
+    def test_class_with_invoice_cannot_be_deleted(self):
+        self.generate_invoices()
+
+        with self.assertRaises(ProtectedError):
+            self.class1.delete()

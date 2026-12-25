@@ -4,7 +4,8 @@ from django.contrib.auth.models import User
 from django.shortcuts import get_object_or_404, redirect, render
 from .decorators import role_required
 from .models import UserProfile
-
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError
 
 @role_required(allowed_roles=['admin'])
 def user_list_admin(request):
@@ -15,41 +16,76 @@ def user_list_admin(request):
     if request.method == 'POST':
         action = request.POST.get('action', 'update_role').strip()
 
+
         # 1. Tạo tài khoản mới trực tiếp trên trang Quản lý tài khoản
         if action == 'create':
             username = request.POST.get('username', '').strip()
-            password = request.POST.get('password', '').strip()
+            password = request.POST.get('password', '')
             new_role = request.POST.get('role', 'student').strip()
 
             if not username or not password:
                 messages.error(request, "Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.")
-            elif len(password) < 6:
-                messages.error(request, "Mật khẩu phải có ít nhất 6 ký tự.")
             elif User.objects.filter(username=username).exists():
                 messages.error(request, f"Tên đăng nhập '{username}' đã tồn tại.")
             elif new_role not in valid_roles:
                 messages.error(request, "Vai trò được chọn không hợp lệ.")
             else:
-                new_user = User.objects.create_user(username=username, password=password)
+                try:
+                    validate_password(
+                        password,
+                        user=User(username=username)
+                    )
+                except ValidationError as error:
+                    for message in error.messages:
+                        messages.error(request, message)
+                    return redirect('user_accounts:user_list_admin')
+
+                new_user = User.objects.create_user(
+                    username=username,
+                    password=password
+                )
+
                 profile, _ = UserProfile.objects.get_or_create(user=new_user)
                 profile.role = new_role
                 profile.save()
+
                 messages.success(
                     request,
                     f"Đã tạo tài khoản '{username}' với vai trò {profile.get_role_display()}!",
                 )
+
             return redirect('user_accounts:user_list_admin')
 
         # 2. Khóa / Mở khóa tài khoản
+       
         if action == 'toggle_active':
-            target_user = get_object_or_404(User, id=request.POST.get('user_id'))
+            target_user = get_object_or_404(
+                User, id=request.POST.get('user_id')
+            )
+
             if target_user == request.user:
-                messages.warning(request, "Bạn không thể tự khóa tài khoản của chính mình.")
+                messages.warning(
+                    request,
+                    "Bạn không thể tự khóa tài khoản của chính mình."
+                )
+
+            elif target_user.is_superuser and not request.user.is_superuser:
+                messages.error(
+                    request,
+                    "Bạn không có quyền khóa hoặc mở khóa tài khoản Superuser."
+                )
+
             else:
                 target_user.is_active = not target_user.is_active
                 target_user.save(update_fields=['is_active'])
+
                 state_label = "mở khóa" if target_user.is_active else "khóa"
-                messages.success(request, f"Đã {state_label} tài khoản '{target_user.username}'.")
+
+                messages.success(
+                    request,
+                    f"Đã {state_label} tài khoản '{target_user.username}'."
+                )
+
             return redirect('user_accounts:user_list_admin')
 
         # 3. Xóa tài khoản khỏi hệ thống
@@ -75,6 +111,12 @@ def user_list_admin(request):
             return redirect('user_accounts:user_list_admin')
 
         target_user = get_object_or_404(User, id=user_id)
+        if target_user.is_superuser and not request.user.is_superuser:
+            messages.error(
+                 request,
+                 "Bạn không có quyền thay đổi vai trò của Superuser."
+            )
+            return redirect('user_accounts:user_list_admin')
 
         # Tránh trường hợp Admin thường tự đổi quyền mình xuống vai trò thấp hơn rồi mất quyền vào trang
         if target_user == request.user and not request.user.is_superuser and new_role != 'admin':

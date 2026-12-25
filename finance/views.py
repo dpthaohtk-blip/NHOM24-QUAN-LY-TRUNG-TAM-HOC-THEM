@@ -34,6 +34,7 @@ def _parse_billing_month(billing_month: str):
 @role_required(allowed_roles=['admin', 'staff'])
 def invoice_list(request):
     """Hiển thị danh sách hóa đơn học phí và tổng hợp phải thu / đã thu / còn nợ theo bộ lọc."""
+    Invoice.refresh_statuses()
     status_filter = request.GET.get('status', '')
     month_filter = request.GET.get('month', '')
     class_filter = request.GET.get('class_name', '')
@@ -75,6 +76,7 @@ def invoice_list(request):
 @role_required(allowed_roles=['admin', 'staff'])
 def export_invoices_csv(request):
     """Xuất danh sách hóa đơn học phí & công nợ ra file CSV chuẩn UTF-8 BOM mở trực tiếp bằng Excel."""
+    Invoice.refresh_statuses()
     status_filter = request.GET.get('status', '').strip()
     month_filter = request.GET.get('month', '').strip()
     class_filter = request.GET.get('class_name', '').strip()
@@ -126,6 +128,20 @@ def export_invoices_csv(request):
     return response
 
 
+def _parse_positive_money(raw_value):
+    amount = Decimal(raw_value)
+
+    if (
+        not amount.is_finite()
+        or amount <= 0
+        or amount > Decimal("999999999999")
+        or amount != amount.to_integral_value()
+    ):
+        raise ValueError("Số tiền không hợp lệ.")
+
+    return amount
+
+
 @role_required(allowed_roles=['admin', 'staff'])
 @require_POST
 def generate_monthly_invoices(request):
@@ -137,15 +153,19 @@ def generate_monthly_invoices(request):
     due_date_str = request.POST.get('due_date', '').strip()
     default_fee_raw = request.POST.get('default_tuition_fee', '800000').strip()
 
-    if not billing_month or not due_date_str:
-        messages.error(request, "Vui lòng nhập đầy đủ kỳ thu và hạn thanh toán.")
+    if (
+        len(billing_month) != 7
+        or not _parse_billing_month(billing_month)
+        or not due_date_str
+    ):
+        messages.error(request, "Kỳ thu hoặc hạn thanh toán không hợp lệ.")
         return redirect('finance:invoice_list')
 
     try:
         due_date = date.fromisoformat(due_date_str)
-        default_fee = Decimal(default_fee_raw or '800000')
-        if default_fee <= 0:
-            raise InvalidOperation
+        default_fee = _parse_positive_money(
+              default_fee_raw or '800000'
+        )
     except (ValueError, InvalidOperation):
         messages.error(request, "Hạn thanh toán hoặc mức học phí mặc định không hợp lệ.")
         return redirect('finance:invoice_list')
@@ -160,73 +180,137 @@ def generate_monthly_invoices(request):
         messages.warning(request, "Chưa có học viên nào đang ghi danh học để sinh hóa đơn.")
         return redirect('finance:invoice_list')
 
-    existing_pairs = set(
-        Invoice.objects
-        .filter(billing_month=billing_month)
-        .values_list('student_code', 'class_name')
-    )
+    
+    if Invoice.objects.filter(
+        billing_month=billing_month,
+        course_class__isnull=True
+    ).exists():
+        messages.error(
+            request,
+            "Kỳ thu còn hóa đơn chưa liên kết lớp học."
+        )
+        return redirect('finance:invoice_list')
 
     created_count = 0
+
     for enrollment in active_enrollments:
         student = enrollment.student
         course_class = enrollment.course_class
-        pair = (student.student_code, course_class.name)
-        if pair in existing_pairs:
-            continue
 
-        class_fee = getattr(course_class, 'tuition_fee', None)
-        tuition_fee = Decimal(str(class_fee)) if class_fee else default_fee
-        discount_pct = getattr(enrollment, 'discount_percent', 0) or 0
-        discount_amount = (tuition_fee * Decimal(discount_pct) / Decimal('100')).quantize(Decimal('1'))
-
-        code = f"HD-{billing_month.replace('-', '')}-{uuid.uuid4().hex[:5].upper()}"
-        Invoice.objects.create(
-            invoice_code=code,
-            student_code=student.student_code,
-            student_name=student.full_name,
-            class_name=course_class.name,
-            billing_month=billing_month,
-            tuition_fee=tuition_fee,
-            discount=discount_amount,
-            due_date=due_date,
+        class_fee = getattr(
+            course_class, 'tuition_fee', None
         )
-        existing_pairs.add(pair)
-        created_count += 1
+
+        tuition_fee = (
+            Decimal(str(class_fee))
+            if class_fee else default_fee
+        )
+
+        discount_pct = getattr(
+            enrollment, 'discount_percent', 0
+        ) or 0
+
+        discount_amount = (
+            tuition_fee * Decimal(discount_pct)
+            / Decimal('100')
+        ).quantize(Decimal('1'))
+
+        code = (
+            f"HD-{billing_month.replace('-', '')}-"
+            f"{uuid.uuid4().hex[:5].upper()}"
+        )
+
+        invoice, created = Invoice.objects.get_or_create(
+            student_code=student.student_code,
+            course_class=course_class,
+            billing_month=billing_month,
+            defaults={
+                'invoice_code': code,
+                'student_name': student.full_name,
+                'class_name': course_class.name,
+                'tuition_fee': tuition_fee,
+                'discount': discount_amount,
+                'due_date': due_date,
+            },
+        )
+
+        if created:
+            created_count += 1
+
 
     messages.success(request, f"Đã sinh tự động {created_count} hóa đơn cho kỳ {billing_month}.")
     return redirect('finance:invoice_list')
 
 
+
 @role_required(allowed_roles=['admin', 'staff'])
 @require_POST
 def record_payment(request, invoice_id):
-    """Ghi nhận giao dịch thanh toán cho hóa đơn và tự động cập nhật trạng thái."""
-    invoice = get_object_or_404(Invoice, id=invoice_id)
+    """Ghi nhận giao dịch thanh toán học phí."""
+
     try:
-        amount = Decimal(request.POST.get('amount', '0'))
-    except InvalidOperation:
-        messages.error(request, "Số tiền thanh toán không hợp lệ.")
+        amount = _parse_positive_money(
+            request.POST.get('amount', '').strip()
+        )
+    except (ValueError, InvalidOperation):
+        messages.error(
+            request, "Số tiền thanh toán không hợp lệ."
+        )
         return redirect('finance:invoice_list')
 
-    payment_method = request.POST.get('payment_method', 'CASH')
-    note = request.POST.get('note', '')
+    payment_method = request.POST.get(
+        'payment_method', 'CASH'
+    ).strip()
 
-    if amount <= 0:
-        messages.error(request, "Số tiền thanh toán phải lớn hơn 0.")
-    elif amount > invoice.remaining_amount:
+    valid_methods = {
+        code for code, _ in Payment.METHOD_CHOICES
+    }
+
+    if payment_method not in valid_methods:
         messages.error(
-            request,
-            f"Số tiền thu ({amount:,.0f}đ) vượt quá số tiền còn nợ ({invoice.remaining_amount:,.0f}đ)."
+            request, "Phương thức thanh toán không hợp lệ."
         )
-    else:
+        return redirect('finance:invoice_list')
+
+    note = request.POST.get('note', '').strip()
+
+    if len(note) > 255:
+        messages.error(
+            request, "Ghi chú không được vượt quá 255 ký tự."
+        )
+        return redirect('finance:invoice_list')
+    with transaction.atomic():
+        updated = Invoice.objects.filter(
+            pk=invoice_id,
+            paid_amount__lte=F("total_amount") - amount
+        ).update(
+            paid_amount=F("paid_amount") + amount
+        )
+
+        if updated == 0:
+            get_object_or_404(Invoice, pk=invoice_id)
+
+            messages.error(
+                request,
+                "Số tiền thanh toán vượt quá số tiền còn nợ."
+            )
+            return redirect("finance:invoice_list")
+
+        invoice = Invoice.objects.get(pk=invoice_id)
+
         Payment.objects.create(
             invoice=invoice,
             amount=amount,
             payment_method=payment_method,
-            collected_by=request.user if request.user.is_authenticated else None,
+            collected_by=request.user,
             note=note,
         )
-        messages.success(request, f"Đã ghi nhận thu {amount:,.0f}đ cho hóa đơn {invoice.invoice_code}.")
+
+    messages.success(
+        request,
+        f"Đã ghi nhận thu {amount:,.0f}đ cho hóa đơn {invoice.invoice_code}."
+    )
+
     return redirect('finance:invoice_list')
 
 
@@ -604,6 +688,7 @@ def my_invoices(request):
         .prefetch_related('payments')
         .filter(student_code=student_profile.student_code)
     )
+    Invoice.refresh_statuses(invoices)
     if month_filter:
         invoices = invoices.filter(billing_month=month_filter)
     if status_filter:
@@ -642,7 +727,10 @@ def invoice_receipt(request, invoice_id):
             student = StudentProfile.objects.filter(user=request.user).first()
             if not student or student.student_code != invoice.student_code:
                 return HttpResponseForbidden("Bạn chỉ được xem biên lai học phí của chính mình.")
-
+    Invoice.refresh_statuses(
+        Invoice.objects.filter(pk=invoice.pk)
+    )
+    invoice.refresh_from_db(fields=["status"])
     return render(
         request,
         "finance/invoice_receipt.html",

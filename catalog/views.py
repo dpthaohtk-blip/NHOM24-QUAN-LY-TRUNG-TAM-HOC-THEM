@@ -348,7 +348,23 @@ def class_delete_view(request, pk):
                 f"Không thể xóa lớp {course_class.code} vì đang có học viên theo học. Vui lòng chuyển lớp hoặc bảo lưu trước.",
             )
             return redirect("catalog:class_list")
-        course_class.delete()
+        
+        if course_class.invoices.exists():
+            messages.error(
+                request,
+                "Không thể xóa lớp học đã phát sinh hóa đơn."
+            )
+            return redirect("catalog:class_list")
+
+        try:
+            course_class.delete()
+        except ProtectedError:
+            messages.error(
+                request,
+                "Không thể xóa lớp học vì còn dữ liệu liên quan."
+            )
+            return redirect("catalog:class_list")
+
         messages.success(request, f"Đã xóa lớp học {course_class.code}!")
         return redirect("catalog:class_list")
     return render(
