@@ -312,7 +312,7 @@ def student_portal(request):
         .filter(student_code=student.student_code)
         .order_by("-billing_month", "-created_at")
     )
-
+    Invoice.refresh_statuses(invoices)
     return render(
         request,
         "attendance/student_portal.html",
