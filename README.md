@@ -108,7 +108,7 @@
 | Mã SV | Họ và tên | Nhiệm vụ chính | PR tiêu biểu | Đóng góp (%) |
 |-------|-----------|----------------|--------------|--------------|
 | [...] | [...] | [...] | [...] | [...] |
-| 25S1020008 | Nguyễn Thúy Anh | Xây dựng khung hệ thống (`config`), phân hệ Xác thực & Phân quyền RBAC 4 vai trò (`user_accounts`) và trang Quản lý tài khoản Admin (tạo mới, đổi quyền, khóa/mở khóa, xóa); tích hợp liên phân hệ, phát triển Hồ sơ & Thu nhập Giáo viên (`TeacherProfile`), giao diện tự động sinh lịch học & đổi lịch dạy bù; hoàn thiện miễn giảm học phí, nội dung buổi học, xuất báo cáo CSV, biên lai VietQR, kiểm thử tự động & triển khai website lên PythonAnywhere. | #5, #11, #27, #42, #49, #50, #51, #52, #53, #54, #56, #59, #60 | [...] |
+| 25S1020008 | Nguyễn Thúy Anh | Xây dựng khung hệ thống (`config`), phân hệ Xác thực & Phân quyền RBAC 4 vai trò (`user_accounts`) và trang Quản lý tài khoản Admin (tạo mới, đổi quyền, khóa/mở khóa, xóa); tích hợp liên phân hệ, phát triển Hồ sơ & Thu nhập Giáo viên (`TeacherProfile`), giao diện tự động sinh lịch học & đổi lịch dạy bù; hoàn thiện miễn giảm học phí, nội dung buổi học, xuất báo cáo CSV, biên lai VietQR, kiểm thử tự động & triển khai website lên PythonAnywhere. | #5, #11, #27, #42, #49, #50, #51, #52, #53, #54, #56, #59, #60 | 100% |
 | [...] | [...] | [...] | [...] | [...] |
 | [...] | [...] | [...] | [...] | [...] |
 | [...] | [...] | [...] | [...] | [...] |
