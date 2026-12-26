@@ -1,203 +1,50 @@
+{% extends 'catalog/catalog_list_base.html' %}
 
-{% extends 'base.html' %}
+{% block room_tab %}class="active" aria-current="page" {% endblock %}
+{% block name %}phòng học{% endblock %}
+{% block heading %}phòng học{% endblock %}
+{% block subtitle %}phòng học{% endblock %}
+{% block noun %}phòng học{% endblock %}
+{% block count %}{{ rooms|length }}{% endblock %}
+{% block hint %}Tên phòng, thiết bị...{% endblock %}
+{% block width %}1fr{% endblock %}
+{% block extra %}<div>
+    <label for="capacity">Sức chứa tối thiểu</label>
+    <input id="capacity" type="number" min="0" step="1" placeholder="Số học viên">
+</div>{% endblock %}
 
-{% block title %}
-Quản lý phòng học
+{% block create %}
+<a class="btn btn-primary" href="{% url 'catalog:room_create' %}">+ Thêm phòng học</a>
 {% endblock %}
 
-{% block content %}
-
-<section class="welcome-banner page-banner">
-
-    <div>
-        <h1>Quản lý phòng học</h1>
-        <p>Quản lý phòng học, sức chứa và trang thiết bị của trung tâm.</p>
-    </div>
-
-    <i class="fa-solid fa-door-open banner-icon"></i>
-
-</section>
-
-
-<!-- THONG KE -->
-
-<div class="card statistic-card">
-
-    <div class="feature-icon icon-blue">
-        <i class="fa-solid fa-door-open"></i>
-    </div>
-
-    <div>
-        <p>Tổng số phòng học</p>
-        <strong>{{ rooms|length }}</strong>
-    </div>
-
-</div>
-
-
-<!-- DANH SACH PHONG HOC -->
-
-<div class="card">
-
-    <div class="page-toolbar">
-
-        <h2>
-            <i class="fa-solid fa-list"></i>
-            Danh sách phòng học
-        </h2>
-
-        <div class="button-group">
-
-            <a href="{% url 'catalog:subject_list' %}"
-               class="btn btn-secondary">
-                <i class="fa-solid fa-book-open"></i>
-                Môn học
-            </a>
-
-            <a href="{% url 'catalog:class_list' %}"
-               class="btn btn-secondary">
-                <i class="fa-solid fa-school"></i>
-                Lớp học
-            </a>
-
-            <a href="{% url 'catalog:student_list' %}"
-               class="btn btn-secondary">
-                <i class="fa-solid fa-users"></i>
-                Học viên
-            </a>
-
-            <a href="{% url 'catalog:room_create' %}"
-               class="btn btn-primary">
-                <i class="fa-solid fa-plus"></i>
-                Thêm phòng học
-            </a>
-
-        </div>
-
-    </div>
-
-    <div class="table-responsive">
-
-        <table class="data-table catalog-table">
-
-            <thead>
-                <tr>
-                    <th>Tên phòng</th>
-                    <th>Sức chứa tối đa</th>
-                    <th>Ghi chú thiết bị</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                {% for r in rooms %}
-
-                <tr>
-
-                    <td>
-
-                        <div class="room-name">
-
-                            <i class="fa-solid fa-door-open"></i>
-
-                            <strong>{{ r.name }}</strong>
-
-                        </div>
-
-                    </td>
-
-                    <td>
-
-                        <span class="room-capacity">
-
-                            <i class="fa-solid fa-users"></i>
-
-                            {{ r.capacity }} học viên
-
-                        </span>
-
-                    </td>
-
-                    <td class="catalog-description">
-                        {{ r.equipment_note|default:"-" }}
-                    </td>
-
-                    <td>
-
-                        {% if r.is_active %}
-
-                            <span class="class-status class-status-active">
-                                Sẵn sàng
-                            </span>
-
-                        {% else %}
-
-                            <span class="class-status room-maintenance">
-                                Bảo trì
-                            </span>
-
-                        {% endif %}
-
-                    </td>
-
-                    <td>
-
-                        <div class="button-group">
-
-                            <a href="{% url 'catalog:room_update' r.pk %}"
-                               class="btn btn-edit">
-
-                                <i class="fa-solid fa-pen-to-square"></i>
-                                Sửa
-
-                            </a>
-
-                            <a href="{% url 'catalog:room_delete' r.pk %}"
-                               class="btn btn-delete">
-
-                                <i class="fa-solid fa-trash"></i>
-                                Xóa
-
-                            </a>
-
-                        </div>
-
-                    </td>
-
-                </tr>
-
-                {% empty %}
-
-                <tr>
-
-                    <td colspan="5" class="empty-state">
-
-                        <i class="fa-solid fa-door-open"></i>
-
-                        <p>Chưa có phòng học nào.</p>
-
-                        <a href="{% url 'catalog:room_create' %}"
-                           class="btn btn-primary">
-
-                            <i class="fa-solid fa-plus"></i>
-                            Thêm phòng học
-
-                        </a>
-
-                    </td>
-
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-
+{% block options %}
+<option value="1">Sẵn sàng</option>
+<option value="0">Bảo trì</option>
+{% endblock %}
+
+{% block columns %}<th>Tên phòng</th><th>Sức chứa tối đa</th><th>Ghi chú thiết bị</th>{% endblock %}
+
+{% block rows %}
+{% for item in rooms %}
+    <tr data-active="{{ item.is_active|yesno:'1,0' }}" data-capacity="{{ item.capacity }}">
+        <td class="item-name">{{ item.name }}</td>
+        <td>{{ item.capacity }} học viên</td>
+        <td>{{ item.equipment_note|default:"—" }}</td>
+        <td>
+            {% if item.is_active %}
+                <span class="state">Sẵn sàng</span>
+            {% else %}
+                <span class="state off">Bảo trì</span>
+            {% endif %}
+        </td>
+        <td>
+            <div class="actions">
+                <a class="btn btn-edit" href="{% url 'catalog:room_update' item.pk %}">Sửa</a>
+                <a class="btn btn-delete" href="{% url 'catalog:room_delete' item.pk %}">Xóa</a>
+            </div>
+        </td>
+    </tr>
+{% empty %}
+    <tr><td class="empty" colspan="5">Chưa có phòng học nào.</td></tr>
+{% endfor %}
 {% endblock %}
