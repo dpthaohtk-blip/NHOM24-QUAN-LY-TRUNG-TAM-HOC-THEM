@@ -177,6 +177,9 @@ class EnrollmentForm(forms.ModelForm):
         student = cleaned_data.get("student")
         status = cleaned_data.get("status")
 
+        if self.course_class and self.course_class.status in ("completed", "cancelled"):
+            raise forms.ValidationError("Lớp đã kết thúc hoặc đã hủy, không thể ghi danh.")
+
         if self.course_class and student:
             instance = Enrollment(
                 course_class=self.course_class,
