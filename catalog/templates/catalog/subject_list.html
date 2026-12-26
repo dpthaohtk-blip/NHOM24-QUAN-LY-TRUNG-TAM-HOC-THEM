@@ -1,189 +1,45 @@
+{% extends 'catalog/catalog_list_base.html' %}
 
-{% extends 'base.html' %}
+{% block subject_tab %}class="active" aria-current="page" {% endblock %}
+{% block name %}môn học{% endblock %}
+{% block heading %}môn học{% endblock %}
+{% block subtitle %}môn học{% endblock %}
+{% block noun %}môn học{% endblock %}
+{% block count %}{{ subjects|length }}{% endblock %}
+{% block hint %}Mã môn, tên môn, mô tả...{% endblock %}
 
-{% block title %}
-Quản lý môn học
+{% block create %}
+<a class="btn btn-primary" href="{% url 'catalog:subject_create' %}">+ Thêm môn học</a>
 {% endblock %}
 
-{% block content %}
-
-<section class="welcome-banner page-banner">
-
-    <div>
-        <h1>Quản lý môn học</h1>
-        <p>Quản lý danh mục các môn học được giảng dạy tại trung tâm.</p>
-    </div>
-
-    <i class="fa-solid fa-book-open banner-icon"></i>
-
-</section>
-
-
-<!-- THONG KE -->
-
-<div class="card statistic-card">
-
-    <div class="feature-icon icon-blue">
-        <i class="fa-solid fa-book-open"></i>
-    </div>
-
-    <div>
-        <p>Tổng số môn học</p>
-        <strong>{{ subjects|length }}</strong>
-    </div>
-
-</div>
-
-
-<!-- DANH SACH MON HOC -->
-
-<div class="card">
-
-    <div class="page-toolbar">
-
-        <h2>
-            <i class="fa-solid fa-list"></i>
-            Danh sách môn học
-        </h2>
-
-        <div class="button-group">
-
-            <a href="{% url 'catalog:room_list' %}"
-               class="btn btn-secondary">
-                <i class="fa-solid fa-door-open"></i>
-                Phòng học
-            </a>
-
-            <a href="{% url 'catalog:class_list' %}"
-               class="btn btn-secondary">
-                <i class="fa-solid fa-school"></i>
-                Lớp học
-            </a>
-
-            <a href="{% url 'catalog:student_list' %}"
-               class="btn btn-secondary">
-                <i class="fa-solid fa-users"></i>
-                Học viên
-            </a>
-
-            <a href="{% url 'catalog:subject_create' %}"
-               class="btn btn-primary">
-                <i class="fa-solid fa-plus"></i>
-                Thêm môn học
-            </a>
-
-        </div>
-
-    </div>
-
-    <div class="table-responsive">
-
-        <table class="data-table catalog-table">
-
-            <thead>
-                <tr>
-                    <th>Mã môn</th>
-                    <th>Tên môn</th>
-                    <th>Mô tả</th>
-                    <th>Trạng thái</th>
-                    <th>Thao tác</th>
-                </tr>
-            </thead>
-
-            <tbody>
-
-                {% for s in subjects %}
-
-                <tr>
-
-                    <td>
-                        <span class="badge badge-info">
-                            {{ s.code }}
-                        </span>
-                    </td>
-
-                    <td class="student-name">
-                        {{ s.name }}
-                    </td>
-
-                    <td class="catalog-description">
-                        {{ s.description|default:"-" }}
-                    </td>
-
-                    <td>
-
-                        {% if s.is_active %}
-
-                            <span class="class-status class-status-active">
-                                Hoạt động
-                            </span>
-
-                        {% else %}
-
-                            <span class="class-status class-status-cancelled">
-                                Ngừng
-                            </span>
-
-                        {% endif %}
-
-                    </td>
-
-                    <td>
-
-                        <div class="button-group">
-
-                            <a href="{% url 'catalog:subject_update' s.pk %}"
-                               class="btn btn-edit">
-
-                                <i class="fa-solid fa-pen-to-square"></i>
-                                Sửa
-
-                            </a>
-
-                            <a href="{% url 'catalog:subject_delete' s.pk %}"
-                               class="btn btn-delete">
-
-                                <i class="fa-solid fa-trash"></i>
-                                Xóa
-
-                            </a>
-
-                        </div>
-
-                    </td>
-
-                </tr>
-
-                {% empty %}
-
-                <tr>
-
-                    <td colspan="5" class="empty-state">
-
-                        <i class="fa-solid fa-book-open"></i>
-
-                        <p>Chưa có môn học nào.</p>
-
-                        <a href="{% url 'catalog:subject_create' %}"
-                           class="btn btn-primary">
-
-                            <i class="fa-solid fa-plus"></i>
-                            Thêm môn học
-
-                        </a>
-
-                    </td>
-
-                </tr>
-
-                {% endfor %}
-
-            </tbody>
-
-        </table>
-
-    </div>
-
-</div>
-
+{% block options %}
+<option value="1">Hoạt động</option>
+<option value="0">Ngừng hoạt động</option>
+{% endblock %}
+
+{% block columns %}<th>Mã môn</th><th>Tên môn</th><th>Mô tả</th>{% endblock %}
+
+{% block rows %}
+{% for item in subjects %}
+    <tr data-active="{{ item.is_active|yesno:'1,0' }}">
+        <td>{{ item.code }}</td>
+        <td class="item-name">{{ item.name }}</td>
+        <td>{{ item.description|default:"—" }}</td>
+        <td>
+            {% if item.is_active %}
+                <span class="state">Hoạt động</span>
+            {% else %}
+                <span class="state off">Ngừng hoạt động</span>
+            {% endif %}
+        </td>
+        <td>
+            <div class="actions">
+                <a class="btn btn-edit" href="{% url 'catalog:subject_update' item.pk %}">Sửa</a>
+                <a class="btn btn-delete" href="{% url 'catalog:subject_delete' item.pk %}">Xóa</a>
+            </div>
+        </td>
+    </tr>
+{% empty %}
+    <tr><td class="empty" colspan="5">Chưa có môn học nào.</td></tr>
+{% endfor %}
 {% endblock %}
