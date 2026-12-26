@@ -89,7 +89,12 @@ def export_invoices_csv(request):
     if month_filter:
         invoices = invoices.filter(billing_month=month_filter)
 
-    filename_suffix = f"_{month_filter}" if month_filter else "_tat_ca"
+    safe_month = (
+        month_filter
+        if len(month_filter) == 7 and _parse_billing_month(month_filter)
+        else ""
+    )
+    filename_suffix = f"_{safe_month}" if safe_month else "_tat_ca"
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="bao_cao_hoc_phi{filename_suffix}.csv"'
     # Ghi BOM UTF-8 để Microsoft Excel trên Windows hiển thị đúng tiếng Việt có dấu
