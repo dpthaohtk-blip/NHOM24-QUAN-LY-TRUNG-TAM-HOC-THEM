@@ -98,7 +98,7 @@
 | [...] | [...] | [...] | [...] | Nhóm trưởng |
 | 25S1020008 | Nguyễn Thúy Anh | thuyanh14022007-png | thuyanh14022007@gmail.com | Thành viên |
 | 25S1020094 | Trần Xuân Minh Tâm | tranxuanminh777-dev | tranxuanminh777@gmail.com | Thành viên |
-| [...] | [...] | [...] | [...] | Thành viên |
+| 25S1020024 | Trần Thị Mỹ Duyên | duyentranthimy45-a11y | duyentranthimy45@gmail.com | Thành viên |
 | 25S1020103 | Ngô Thị Anh Thơ | atho46596 | atho46596@gmail.com | Thành viên |
 | [...] | [...] | [...] | [...] | Thành viên |
 | [...] | [...] | [...] | [...] | Thành viên |
@@ -110,7 +110,7 @@
 | [...] | [...] | [...] | [...] | [...] |
 | 25S1020008 | Nguyễn Thúy Anh | Xây dựng khung hệ thống (`config`), phân hệ Xác thực & Phân quyền RBAC 4 vai trò (`user_accounts`) và trang Quản lý tài khoản Admin (tạo mới, đổi quyền, khóa/mở khóa, xóa); tích hợp liên phân hệ, phát triển Hồ sơ & Thu nhập Giáo viên (`TeacherProfile`), giao diện tự động sinh lịch học & đổi lịch dạy bù; hoàn thiện miễn giảm học phí, nội dung buổi học, xuất báo cáo CSV, biên lai VietQR, kiểm thử tự động & triển khai website lên PythonAnywhere. | #5, #11, #27, #42, #49, #50, #51, #52, #53, #54, #56, #59, #60 | 100% |
 | 25S1020094 | Trần Xuân Minh Tâm | QLTTHT-5: Thiết kế sơ đồ kiến trúc tổng thể<br>QLTTHT-11: Thiết lập cơ sở dữ liệu và kết nối thử<br>QLTTHT-13: Kiểm tra mức độ sẵn sàng Sprint 1<br>QLTTHT-15: Quản lý danh mục cơ bản và hồ sơ học viên<br>QLTTHT-26: Hiển thị tình trạng học phí theo lớp<br>QLTTHT-40: Hoàn thiện quản lý công nợ<br>Bổ sung Unit Test, sửa lỗi và cập nhật tài liệu dự án | #3, #6, #12, #43, #44, #45, #75, #76 | 100% |
-| [...] | [...] | [...] | [...] | [...] |
+| 25S1020024 | Trần Thị Mỹ Duyên | Lập trình tính năng Sinh hóa đơn học phí tự động (Invoice) hàng tháng và ghi nhận trạng thái thanh toán (Payment) của học viên<br>Lập trình chức năng Tính lương giáo viên (TeacherPayroll): Tự động tổng hợp số buổi đã dạy nhân với đơn giá để ra lương tháng cho giáo viên<br>Xây dựng trang Dashboard tổng quan cho Admin, tích hợp thư viện biểu đồ (như Chart.js) để thống kê doanh thu, số học viên mới và tỷ lệ đi học chuyên cần<br>Tối ưu hóa truy vấn SQL cơ bản (select_related, prefetch_related) và tổng hợp kiểm thử toàn hệ thống<br>Tính năng Trang học phí cá nhân cho học viên.| #10, #13, #30, #31, #32, #33, #34, #35, #46, #57 | 100% |
 | 25S1020103 | Ngô Thị Anh Thơ | Thiết kế CSDL và sơ đồ ERD , khởi tạo cấu trúc Frontend và backend, sổ điểm danh , nhập điểm và cổng thông tin học viên, hiển thị lịch học, lớp học, hoàn thiện tính toàn vẹn hóa đơn | #1, #2,  #36, #37, #47, #48, #55, #61 – #65, #73, #74 | 100% |
 | [...] | [...] | [...] | [...] | [...] |
 | [...] | [...] | [...] | [...] | [...] |
