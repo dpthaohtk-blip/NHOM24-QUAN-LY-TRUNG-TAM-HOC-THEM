@@ -52,3 +52,22 @@ class HocLaiVaChuyenLopTests(TestCase):
         self.bao_luu.refresh_from_db()
         self.assertEqual(self.bao_luu.status, "reserved")
         self.assertFalse(self.lop_b.enrollments.exists())
+
+    def cho_nghi(self):
+        self.client.post(reverse("catalog:enrollment_drop", args=[self.bao_luu.pk]))
+        self.bao_luu.refresh_from_db()
+
+    def test_nghi_hoc_roi_hoc_lai(self):
+        self.cho_nghi()
+        self.assertEqual(self.bao_luu.status, "dropped")
+        self.hoc_lai()
+        self.assertEqual(self.bao_luu.status, "active")
+
+    def test_khong_ghi_danh_vao_lop_da_ket_thuc(self):
+        self.lop_b.status = "completed"
+        self.lop_b.save()
+        url = reverse("catalog:class_detail", args=[self.lop_b.pk])
+        response = self.client.post(
+            url, {"student": self.bao_luu.student.pk, "status": "active", "note": ""})
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.lop_b.enrollments.exists())

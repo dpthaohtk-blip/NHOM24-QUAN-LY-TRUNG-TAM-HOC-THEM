@@ -283,18 +283,32 @@ def enrollment_reserve_view(request, pk):
     return redirect("catalog:class_detail", pk=enrollment.course_class.pk)
 
 @role_required(allowed_roles=['admin', 'staff'])
+def enrollment_drop_view(request, pk):
+    """Cho học viên đang học hoặc đang bảo lưu nghỉ học."""
+    enrollment = get_object_or_404(Enrollment, pk=pk)
+    if request.method == "POST":
+        if enrollment.status not in ("active", "reserved"):
+            messages.error(request, "Chỉ học viên đang học hoặc bảo lưu mới có thể nghỉ học.")
+        else:
+            enrollment.status = "dropped"
+            enrollment.note = "Nghỉ học"
+            enrollment.save()
+            messages.success(request, f"Đã cho học viên {enrollment.student} nghỉ học.")
+    return redirect("catalog:class_detail", pk=enrollment.course_class.pk)
+
+@role_required(allowed_roles=['admin', 'staff'])
 def enrollment_resume_view(request, pk):
-    """Cho học viên đang bảo lưu quay lại học, có kiểm tra trạng thái lớp và sức chứa."""
+    """Cho học viên đã bảo lưu hoặc nghỉ học quay lại học, có kiểm tra trạng thái lớp và sức chứa."""
     enrollment = get_object_or_404(Enrollment, pk=pk)
     course_class = enrollment.course_class
     if request.method == "POST":
-        if enrollment.status != "reserved":
-            messages.error(request, "Chỉ học viên đang bảo lưu mới có thể học lại.")
+        if enrollment.status not in ("reserved", "dropped"):
+            messages.error(request, "Chỉ học viên bảo lưu hoặc đã nghỉ mới có thể học lại.")
         elif course_class.status in ("completed", "cancelled"):
             messages.error(request, "Lớp đã kết thúc hoặc đã hủy, không thể học lại.")
         else:
             enrollment.status = "active"
-            enrollment.note = "Học lại sau bảo lưu"
+            enrollment.note = "Đã quay lại học"
             try:
                 enrollment.save()
                 messages.success(request, f"Học viên {enrollment.student} đã học lại.")

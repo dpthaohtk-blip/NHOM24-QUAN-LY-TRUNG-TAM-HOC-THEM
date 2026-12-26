@@ -73,13 +73,19 @@
                   {% csrf_token %}
                   <button type="submit" class="btn btn-outline-warning btn-sm">Bảo lưu</button>
                 </form>
-              {% elif e.status == "reserved" %}
+              {% elif e.status == "reserved" or e.status == "dropped" %}
                 <form method="post" action="{% url 'catalog:enrollment_resume' e.pk %}" style="display:inline;">
                   {% csrf_token %}
                   <button type="submit" class="btn btn-outline-success btn-sm">Học lại</button>
                 </form>
               {% else %}
                 -
+              {% endif %}
+              {% if e.status == "active" or e.status == "reserved" %}
+                <form method="post" action="{% url 'catalog:enrollment_drop' e.pk %}" style="display:inline;" onsubmit="return confirm('Cho học viên này nghỉ học?');">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-danger btn-sm">Nghỉ học</button>
+                </form>
               {% endif %}
             </td>
           </tr>
