@@ -527,3 +527,113 @@ class InvoiceClassRelationTests(TestCase):
 
         with self.assertRaises(ProtectedError):
             self.class1.delete()
+
+class InvoiceIntegrityTests(TestCase):
+    """Kiểm thử toàn vẹn dữ liệu hóa đơn và giao dịch thanh toán (QLTTHT-39)."""
+
+    def setUp(self):
+        from django.db import IntegrityError
+        self.IntegrityError = IntegrityError
+
+        self.admin = get_user_model().objects.create_user(
+            username="admin_qlttht39",
+            password="TestPassword123!",
+        )
+        self.admin.userprofile.role = "admin"
+        self.admin.userprofile.save()
+        self.client.force_login(self.admin)
+
+        self.invoice = Invoice.objects.create(
+            invoice_code="HD-INT-001",
+            student_code="HV_INT01",
+            student_name="Trần Minh Khoa",
+            class_name="Toán 10",
+            billing_month="2026-12",
+            tuition_fee=Decimal("1000000"),
+            discount=Decimal("200000"),
+            due_date=timezone.localdate() + timedelta(days=7),
+        )
+
+    def test_db_constraints_reject_invalid_invoice_money(self):
+        from django.db import transaction
+
+        cases = [
+            {"tuition_fee": Decimal("-100"), "discount": Decimal("0")},
+            {"tuition_fee": Decimal("500000"), "discount": Decimal("-100")},
+            {"tuition_fee": Decimal("500000"), "discount": Decimal("600000")},
+        ]
+        for idx, values in enumerate(cases):
+            with self.subTest(values=values):
+                with self.assertRaises(self.IntegrityError):
+                    with transaction.atomic():
+                        Invoice.objects.create(
+                            invoice_code=f"HD-BAD-{idx}",
+                            student_code=f"HV_BAD_{idx}",
+                            student_name="HV lỗi",
+                            class_name="Lớp lỗi",
+                            billing_month="2026-12",
+                            due_date=timezone.localdate(),
+                            **values,
+                        )
+
+    def test_db_constraint_rejects_non_positive_payment(self):
+        from django.db import transaction
+
+        for bad_amount in (Decimal("0"), Decimal("-50000")):
+            with self.subTest(amount=bad_amount):
+                with self.assertRaises(self.IntegrityError):
+                    with transaction.atomic():
+                        Payment.objects.create(invoice=self.invoice, amount=bad_amount)
+
+    def test_invoice_clean_rejects_bad_month_and_over_discount(self):
+        from django.core.exceptions import ValidationError
+
+        bad_month = Invoice(
+            invoice_code="HD-MONTH",
+            student_code="HV_M",
+            student_name="HV",
+            class_name="Lớp",
+            billing_month="2026-13",
+            tuition_fee=Decimal("500000"),
+            discount=Decimal("0"),
+            due_date=timezone.localdate(),
+        )
+        with self.assertRaises(ValidationError):
+            bad_month.full_clean()
+
+        Payment.objects.create(invoice=self.invoice, amount=Decimal("600000"))
+        self.invoice.refresh_from_db()
+        self.invoice.discount = Decimal("500000")  # total mới = 500k < đã thu 600k
+        with self.assertRaises(ValidationError):
+            self.invoice.full_clean()
+
+    def test_payment_clean_blocks_overpayment_on_edit(self):
+        from django.core.exceptions import ValidationError
+
+        p = Payment.objects.create(invoice=self.invoice, amount=Decimal("500000"))
+        p.amount = Decimal("900000")  # total_amount = 800k
+        with self.assertRaises(ValidationError):
+            p.full_clean()
+
+    def test_cannot_delete_invoice_with_payments(self):
+        Payment.objects.create(invoice=self.invoice, amount=Decimal("300000"))
+        with self.assertRaises(ProtectedError):
+            self.invoice.delete()
+
+    def test_record_payment_uses_real_payment_sum_not_stale_paid_amount(self):
+        Payment.objects.create(invoice=self.invoice, amount=Decimal("600000"))
+        # Giả lập paid_amount bị sai lệch thấp hơn thực tế (chỉ còn 100k thay vì 600k)
+        Invoice.objects.filter(pk=self.invoice.pk).update(paid_amount=Decimal("100000"))
+
+        self.client.post(
+            reverse("finance:record_payment", args=[self.invoice.pk]),
+            {"amount": "300000", "payment_method": "CASH"},
+        )
+        self.assertEqual(Payment.objects.filter(invoice=self.invoice).count(), 1)
+
+    def test_save_with_update_fields_recalculates_total_and_status(self):
+        self.invoice.discount = Decimal("1000000")
+        self.invoice.save(update_fields=["discount"])
+        self.invoice.refresh_from_db()
+        self.assertEqual(self.invoice.total_amount, Decimal("0"))
+        self.assertEqual(self.invoice.status, "PAID")            
