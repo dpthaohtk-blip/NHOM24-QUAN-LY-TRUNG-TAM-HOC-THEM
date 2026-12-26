@@ -637,3 +637,40 @@ class InvoiceIntegrityTests(TestCase):
         self.invoice.refresh_from_db()
         self.assertEqual(self.invoice.total_amount, Decimal("0"))
         self.assertEqual(self.invoice.status, "PAID")            
+        def test_generate_invoices_rejects_invalid_billing_month(self):
+        before = Invoice.objects.count()
+        self.client.post(
+            reverse("finance:generate_invoices"),
+            {"billing_month": "2026-13", "due_date": "2026-12-30", "default_tuition_fee": "800000"},
+        )
+        self.assertEqual(Invoice.objects.count(), before)
+
+    def test_export_invoices_csv_utf8_bom_and_contains_invoice(self):
+        resp = self.client.get(reverse("finance:export_invoices_csv"), {"month": "2026-12"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp["Content-Type"].startswith("text/csv"))
+        body = resp.content.decode("utf-8-sig")
+        self.assertIn("HD-INT-001", body)
+        self.assertIn("Mã hóa đơn", body)
+
+    def test_generate_invoices_blocks_when_legacy_unlinked_invoice_exists(self):
+        subject = Subject.objects.create(code="MON_LEG", name="Văn")
+        room = Room.objects.create(name="P_LEG", capacity=20)
+        cls = CourseClass.objects.create(
+            code="LOP_LEG", name="Văn 10", subject=subject, room=room, tuition_fee=Decimal("500000")
+        )
+        st = StudentProfile.objects.create(
+            student_code="HV_LEG", full_name="HV Cũ", parent_name="PH", parent_phone="0900000099"
+        )
+        Enrollment.objects.create(course_class=cls, student=st, status="active")
+        # Tạo hóa đơn cũ chưa liên kết course_class
+        Invoice.objects.create(
+            invoice_code="HD-LEG-01", student_code="HV_LEG", student_name="HV Cũ",
+            class_name="Văn 10", billing_month="2027-01", tuition_fee=Decimal("500000"),
+            discount=Decimal("0"), due_date=date(2027, 1, 15),
+        )
+        self.client.post(
+            reverse("finance:generate_invoices"),
+            {"billing_month": "2027-01", "due_date": "2027-01-20", "default_tuition_fee": "500000"},
+        )
+        self.assertEqual(Invoice.objects.filter(billing_month="2027-01").count(), 1)
