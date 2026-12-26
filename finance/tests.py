@@ -674,3 +674,55 @@ class InvoiceIntegrityTests(TestCase):
             {"billing_month": "2027-01", "due_date": "2027-01-20", "default_tuition_fee": "500000"},
         )
         self.assertEqual(Invoice.objects.filter(billing_month="2027-01").count(), 1)
+
+class PayrollValidationTests(TestCase):
+    """Kiểm thử chặn dữ liệu không hợp lệ khi lập bảng lương giáo viên."""
+
+    def setUp(self):
+        self.admin = get_user_model().objects.create_user(
+            username="admin_payroll_val",
+            password="TestPassword123!",
+        )
+        self.admin.userprofile.role = "admin"
+        self.admin.userprofile.save()
+        self.client.force_login(self.admin)
+        self.url = reverse("finance:generate_payroll")
+
+    def test_auto_payroll_rejects_invalid_default_rate(self):
+        for bad_rate in ("0", "-100000", "NaN", "Infinity", "abc"):
+            with self.subTest(default_rate=bad_rate):
+                resp = self.client.post(
+                    self.url,
+                    {"mode": "auto", "billing_month": "2026-12", "default_rate": bad_rate},
+                )
+                self.assertEqual(resp.status_code, 302)
+                self.assertEqual(TeacherPayroll.objects.count(), 0)
+
+    def test_manual_payroll_rejects_bad_month_and_negative_values(self):
+        invalid_payloads = [
+            {"billing_month": "2026-13", "teacher_code": "GV01", "teacher_name": "Thầy A", "sessions_taught": "5", "rate_per_session": "200000"},
+            {"billing_month": "2026-12", "teacher_code": "GV01", "teacher_name": "Thầy A", "sessions_taught": "-1", "rate_per_session": "200000"},
+            {"billing_month": "2026-12", "teacher_code": "GV01", "teacher_name": "Thầy A", "sessions_taught": "5", "rate_per_session": "-50000"},
+            {"billing_month": "2026-12", "teacher_code": "GV01", "teacher_name": "Thầy A", "sessions_taught": "5", "rate_per_session": "200000", "bonus": "-10000"},
+            {"billing_month": "2026-12", "teacher_code": "GV01", "teacher_name": "Thầy A", "sessions_taught": "5", "rate_per_session": "200000", "deduction": "-10000"},
+        ]
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload):
+                self.client.post(self.url, payload)
+                self.assertEqual(TeacherPayroll.objects.count(), 0)
+
+    def test_manual_payroll_accepts_valid_payload(self):
+        self.client.post(
+            self.url,
+            {
+                "billing_month": "2026-12",
+                "teacher_code": "GV01",
+                "teacher_name": "Thầy A",
+                "sessions_taught": "4",
+                "rate_per_session": "250000",
+                "bonus": "100000",
+                "deduction": "50000",
+            },
+        )
+        payroll = TeacherPayroll.objects.get(teacher_code="GV01", billing_month="2026-12")
+        self.assertEqual(payroll.total_salary, Decimal("1050000.00"))        
