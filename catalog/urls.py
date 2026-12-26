@@ -30,5 +30,6 @@ urlpatterns = [
     path("lop-hoc/<int:pk>/sua/", views.class_update_view, name="class_update"),
     path("lop-hoc/<int:pk>/xoa/", views.class_delete_view, name="class_delete"),
     path("ghi-danh/<int:pk>/bao-luu/", views.enrollment_reserve_view, name="enrollment_reserve"),
+    path("ghi-danh/<int:pk>/hoc-lai/", views.enrollment_resume_view, name="enrollment_resume"),
     path("ghi-danh/<int:pk>/chuyen-lop/", views.enrollment_transfer_view, name="enrollment_transfer"),
 ]
