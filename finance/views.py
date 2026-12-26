@@ -444,10 +444,11 @@ def generate_payroll_view(request):
     if mode == "auto":
         try:
             default_rate = Decimal(request.POST.get("default_rate", "250000") or "250000")
+            if not default_rate.is_finite() or default_rate <= 0:
+                raise InvalidOperation
         except InvalidOperation:
-            messages.error(request, "Đơn giá mặc định không hợp lệ.")
+            messages.error(request, "Đơn giá mặc định phải là số dương hợp lệ.")
             return redirect("finance:payroll_list")
-
         count, error_msg = sync_payrolls_from_lesson_sessions(billing_month, default_rate)
         if error_msg:
             messages.warning(request, error_msg)
@@ -466,15 +467,28 @@ def generate_payroll_view(request):
         messages.error(request, "Vui lòng nhập đầy đủ kỳ lương, mã giáo viên và tên giáo viên.")
         return redirect("finance:payroll_list")
 
+    if len(billing_month) != 7 or not _parse_billing_month(billing_month):
+        messages.error(request, "Kỳ lương phải đúng định dạng YYYY-MM (tháng từ 01 đến 12).")
+        return redirect("finance:payroll_list")
+
     try:
-        sessions_taught = max(int(sessions_raw or 0), 0)
+        sessions_taught = int(sessions_raw or 0)
         rate_per_session = Decimal(rate_raw or "0")
         bonus = Decimal(bonus_raw or "0")
         deduction = Decimal(deduction_raw or "0")
+        if (
+            sessions_taught < 0
+            or not rate_per_session.is_finite()
+            or not bonus.is_finite()
+            or not deduction.is_finite()
+            or rate_per_session < 0
+            or bonus < 0
+            or deduction < 0
+        ):
+            raise ValueError
     except (ValueError, InvalidOperation):
-        messages.error(request, "Số buổi hoặc mức tiền không hợp lệ.")
+        messages.error(request, "Số buổi và các mức tiền không được âm hoặc sai định dạng.")
         return redirect("finance:payroll_list")
-
     generate_monthly_payrolls(
         billing_month,
         [{
