@@ -100,7 +100,7 @@
 | 25S1020094 | Trần Xuân Minh Tâm | tranxuanminh777-dev | tranxuanminh777@gmail.com | Thành viên |
 | 25S1020024 | Trần Thị Mỹ Duyên | duyentranthimy45-a11y | duyentranthimy45@gmail.com | Thành viên |
 | 25S1020103 | Ngô Thị Anh Thơ | atho46596 | atho46596@gmail.com | Thành viên |
-| [...] | [...] | [...] | [...] | Thành viên |
+| 25S1020050 | Trần Thị Khánh Huyền | khanhhuyenht66-dev | khanh.huyenht66@gmail.com | Thành viên |
 
 ## Phân công và đóng góp
 
@@ -111,7 +111,7 @@
 | 25S1020094 | Trần Xuân Minh Tâm | QLTTHT-5: Thiết kế sơ đồ kiến trúc tổng thể<br>QLTTHT-11: Thiết lập cơ sở dữ liệu và kết nối thử<br>QLTTHT-13: Kiểm tra mức độ sẵn sàng Sprint 1<br>QLTTHT-15: Quản lý danh mục cơ bản và hồ sơ học viên<br>QLTTHT-26: Hiển thị tình trạng học phí theo lớp<br>QLTTHT-40: Hoàn thiện quản lý công nợ<br>Bổ sung Unit Test, sửa lỗi và cập nhật tài liệu dự án | #3, #6, #12, #43, #44, #45, #75, #76 | 100% |
 | 25S1020024 | Trần Thị Mỹ Duyên | Lập trình tính năng Sinh hóa đơn học phí tự động (Invoice) hàng tháng và ghi nhận trạng thái thanh toán (Payment) của học viên<br>Lập trình chức năng Tính lương giáo viên (TeacherPayroll): Tự động tổng hợp số buổi đã dạy nhân với đơn giá để ra lương tháng cho giáo viên<br>Xây dựng trang Dashboard tổng quan cho Admin, tích hợp thư viện biểu đồ (như Chart.js) để thống kê doanh thu, số học viên mới và tỷ lệ đi học chuyên cần<br>Tối ưu hóa truy vấn SQL cơ bản (select_related, prefetch_related) và tổng hợp kiểm thử toàn hệ thống<br>Tính năng Trang học phí cá nhân cho học viên.| #10, #13, #30, #31, #32, #33, #34, #35, #46, #57 | 100% |
 | 25S1020103 | Ngô Thị Anh Thơ | Thiết kế CSDL và sơ đồ ERD , khởi tạo cấu trúc Frontend và backend, sổ điểm danh , nhập điểm và cổng thông tin học viên, hiển thị lịch học, lớp học, hoàn thiện tính toàn vẹn hóa đơn | #1, #2,  #36, #37, #47, #48, #55, #61 – #65, #73, #74 | 100% |
-| [...] | [...] | [...] | [...] | [...] |
+| 25S1020050 | Trần Thị Khánh Huyền | Xử lý việc mở lớp học và đưa học viên vào học (ghi danh, bảo lưu, chuyển lớp)<br>Bổ sung chức năng học lại sau bảo lưu, chặn chuyển lớp sai trạng thái<br>Viết Unit Test cho ghi danh và thuật toán xếp lịch | #15, #79, #80, #81 | 100%  |
 
 Ghi chú: [Bổ sung các trường hợp lịch sử commit không thể hiện đúng người thực hiện công việc. Nếu không có thì ghi "Không có".]
 
