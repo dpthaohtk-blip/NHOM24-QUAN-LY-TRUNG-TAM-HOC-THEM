@@ -5,7 +5,7 @@ from decimal import Decimal, InvalidOperation
 
 from django.apps import apps
 from django.contrib import messages
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.db.models import Count, F, Sum
 from django.db.models.functions import Greatest
 from django.http import HttpResponse, HttpResponseForbidden
@@ -193,49 +193,47 @@ def generate_monthly_invoices(request):
 
     created_count = 0
 
-    for enrollment in active_enrollments:
-        student = enrollment.student
-        course_class = enrollment.course_class
+    # Bọc transaction.atomic để tránh sinh dở dang khi xảy ra lỗi giữa vòng lặp (QLTTHT-39)
+    with transaction.atomic():
+        for enrollment in active_enrollments:
+            student = enrollment.student
+            course_class = enrollment.course_class
 
-        class_fee = getattr(
-            course_class, 'tuition_fee', None
-        )
+            class_fee = getattr(course_class, 'tuition_fee', None)
+            tuition_fee = Decimal(str(class_fee)) if (class_fee and class_fee > 0) else default_fee
 
-        tuition_fee = (
-            Decimal(str(class_fee))
-            if class_fee else default_fee
-        )
+            # Kẹp tỷ lệ miễn giảm trong khoảng [0, 100] để tránh giảm âm hoặc vượt học phí gốc
+            raw_pct = getattr(enrollment, 'discount_percent', 0) or 0
+            discount_pct = min(max(Decimal(str(raw_pct)), Decimal('0')), Decimal('100'))
 
-        discount_pct = getattr(
-            enrollment, 'discount_percent', 0
-        ) or 0
+            discount_amount = (
+                tuition_fee * discount_pct / Decimal('100')
+            ).quantize(Decimal('1'))
 
-        discount_amount = (
-            tuition_fee * Decimal(discount_pct)
-            / Decimal('100')
-        ).quantize(Decimal('1'))
+            # Tăng từ 5 lên 8 ký tự hex để giảm tối đa nguy cơ trùng mã hóa đơn
+            code = f"HD-{billing_month.replace('-', '')}-{uuid.uuid4().hex[:8].upper()}"
 
-        code = (
-            f"HD-{billing_month.replace('-', '')}-"
-            f"{uuid.uuid4().hex[:5].upper()}"
-        )
+            try:
+                # Savepoint riêng để nếu 2 nhân viên bấm cùng lúc không làm rollback toàn bộ kỳ
+                with transaction.atomic():
+                    invoice, created = Invoice.objects.get_or_create(
+                        student_code=student.student_code,
+                        course_class=course_class,
+                        billing_month=billing_month,
+                        defaults={
+                            'invoice_code': code,
+                            'student_name': student.full_name,
+                            'class_name': course_class.name,
+                            'tuition_fee': tuition_fee,
+                            'discount': discount_amount,
+                            'due_date': due_date,
+                        },
+                    )
+            except IntegrityError:
+                continue
 
-        invoice, created = Invoice.objects.get_or_create(
-            student_code=student.student_code,
-            course_class=course_class,
-            billing_month=billing_month,
-            defaults={
-                'invoice_code': code,
-                'student_name': student.full_name,
-                'class_name': course_class.name,
-                'tuition_fee': tuition_fee,
-                'discount': discount_amount,
-                'due_date': due_date,
-            },
-        )
-
-        if created:
-            created_count += 1
+            if created:
+                created_count += 1
 
 
     messages.success(request, f"Đã sinh tự động {created_count} hóa đơn cho kỳ {billing_month}.")
@@ -279,24 +277,24 @@ def record_payment(request, invoice_id):
             request, "Ghi chú không được vượt quá 255 ký tự."
         )
         return redirect('finance:invoice_list')
+       # Khóa dòng Invoice và tính lại tổng đã thu từ Payment thật để chặn thu dư ngay cả khi
+    # trường paid_amount bị lệch dữ liệu (QLTTHT-39)
     with transaction.atomic():
-        updated = Invoice.objects.filter(
+        invoice = get_object_or_404(
+            Invoice.objects.select_for_update(),
             pk=invoice_id,
-            paid_amount__lte=F("total_amount") - amount
-        ).update(
-            paid_amount=F("paid_amount") + amount
         )
+        actual_paid = invoice.payments.aggregate(
+            total=Sum("amount", default=Decimal("0"))
+        )["total"]
+        remaining = max(invoice.total_amount - actual_paid, Decimal("0"))
 
-        if updated == 0:
-            get_object_or_404(Invoice, pk=invoice_id)
-
+        if amount > remaining:
             messages.error(
                 request,
-                "Số tiền thanh toán vượt quá số tiền còn nợ."
+                f"Số tiền thanh toán ({amount:,.0f}đ) vượt quá số tiền còn nợ ({remaining:,.0f}đ).",
             )
             return redirect("finance:invoice_list")
-
-        invoice = Invoice.objects.get(pk=invoice_id)
 
         Payment.objects.create(
             invoice=invoice,
