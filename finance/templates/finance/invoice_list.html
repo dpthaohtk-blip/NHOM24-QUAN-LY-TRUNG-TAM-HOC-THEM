@@ -1,5 +1,6 @@
 
 {% extends 'base.html' %}
+{% load finance_vnd %}
 
 {% block title %}Quản lý học phí{% endblock %}
 
@@ -21,23 +22,94 @@
     <div class="card finance-stat-card finance-blue">
         <i class="fa-solid fa-file-invoice"></i>
         <p>Tổng học phí phải thu (theo bộ lọc)</p>
-        <strong>{{ summary.total_expected|default:0 }} đ</strong>
+        <strong>{{ summary.total_expected|default:0|vnd }} đ</strong>
     </div>
 
     <div class="card finance-stat-card finance-green">
         <i class="fa-solid fa-circle-check"></i>
         <p>Tổng tiền đã thu (theo bộ lọc)</p>
-        <strong>{{ summary.total_collected|default:0 }} đ</strong>
+        <strong>{{ summary.total_collected|default:0|vnd }} đ</strong>
     </div>
 
     <div class="card finance-stat-card finance-red">
         <i class="fa-solid fa-clock"></i>
         <p>Tổng tiền còn nợ (theo bộ lọc)</p>
-        <strong>{{ summary.total_remaining|default:0 }} đ</strong>
+        <strong>{{ summary.total_remaining|default:0|vnd }} đ</strong>
     </div>
 
 </div>
 
+
+<!-- CANH BAO CONG NO QUA HAN -->
+
+{% if overdue.students %}
+
+<div class="card"
+     role="alert"
+     style="
+        background: #fff1f2;
+        border: 1px solid #fecaca;
+        border-left: 5px solid #dc2626;
+        border-radius: 14px;
+        padding: 22px;
+        margin: 20px 0;
+        color: #991b1b;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 15px;
+     ">
+
+    <div>
+
+        <h3 style="
+            color: #b91c1c;
+            margin: 0 0 10px;
+            font-size: 19px;
+        ">
+            <i class="fa-solid fa-triangle-exclamation"></i>
+            Cảnh báo công nợ quá hạn
+        </h3>
+
+        <p style="margin: 5px 0;">
+            Có
+            <strong>{{ overdue.students }}</strong>
+            học viên quá hạn đóng học phí
+            trong danh sách hiện tại.
+        </p>
+
+        <p style="margin: 5px 0;">
+            Tổng tiền quá hạn:
+            <strong style="font-size: 19px;">
+                {{ overdue.amount|vnd }} đ
+            </strong>
+        </p>
+
+    </div>
+
+    {% if status_filter != 'OVERDUE' %}
+
+    <a href="?status=OVERDUE&amp;month={{ month_filter|urlencode }}&amp;class_name={{ class_filter|urlencode }}"
+       style="
+            background: #dc2626;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+       ">
+
+        <i class="fa-solid fa-list"></i>
+        Xem danh sách quá hạn
+
+    </a>
+
+    {% endif %}
+
+</div>
+
+{% endif %}
 
 <!-- SINH HOA DON -->
 
@@ -151,6 +223,10 @@
 
                     <option value="">Tất cả trạng thái</option>
 
+                    <option value="DEBT" {% if status_filter == 'DEBT' %}selected{% endif %}>
+                        Học viên còn nợ (kể cả chưa đến hạn)
+                    </option>
+
                     <option value="UNPAID"
                         {% if status_filter == 'UNPAID' %}selected{% endif %}>
                         Chưa thanh toán
@@ -258,18 +334,33 @@
                     <td>{{ inv.billing_month }}</td>
 
                     <td class="money-value">
-                        {{ inv.total_amount }} đ
+                        {{ inv.total_amount|vnd }} đ
                     </td>
 
                     <td class="money-paid">
-                        {{ inv.paid_amount }} đ
+                        {{ inv.paid_amount|vnd }} đ
                     </td>
 
                     <td class="money-debt">
-                        {{ inv.remaining_amount }} đ
+                        {{ inv.remaining_amount|vnd }} đ
                     </td>
 
-                    <td>{{ inv.due_date|date:"d/m/Y" }}</td>
+                    <td>
+
+                        {% if inv.status == 'OVERDUE' %}
+
+                            <strong style="color: #dc2626;">
+                                <i class="fa-solid fa-triangle-exclamation"></i>
+                                {{ inv.due_date|date:"d/m/Y" }}
+                            </strong>
+
+                        {% else %}
+
+                            {{ inv.due_date|date:"d/m/Y" }}
+
+                        {% endif %}
+
+                    </td>
 
                     <td>
 

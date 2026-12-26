@@ -48,7 +48,9 @@ def invoice_list(request):
     invoices = Invoice.objects.prefetch_related('payments').all()
     if class_filter:
         invoices = invoices.filter(class_name=class_filter)
-    if status_filter:
+    if status_filter == 'DEBT':
+        invoices = invoices.filter(paid_amount__lt=F('total_amount'))
+    elif status_filter:
         invoices = invoices.filter(status=status_filter)
     if month_filter:
         invoices = invoices.filter(billing_month=month_filter)
@@ -65,6 +67,13 @@ def invoice_list(request):
     context = {
         'invoices': invoices,
         'class_names': class_names,
+        'overdue': invoices.filter(status='OVERDUE').aggregate(
+            students=Count('student_code', distinct=True),
+            amount=Sum(
+                F('total_amount') - F('paid_amount'),
+                default=0
+            ),
+        ),
         'class_filter': class_filter,
         'status_filter': status_filter,
         'month_filter': month_filter,
@@ -84,7 +93,9 @@ def export_invoices_csv(request):
     invoices = Invoice.objects.all()
     if class_filter:
         invoices = invoices.filter(class_name=class_filter)
-    if status_filter:
+    if status_filter == 'DEBT':
+        invoices = invoices.filter(paid_amount__lt=F('total_amount'))
+    elif status_filter:
         invoices = invoices.filter(status=status_filter)
     if month_filter:
         invoices = invoices.filter(billing_month=month_filter)
