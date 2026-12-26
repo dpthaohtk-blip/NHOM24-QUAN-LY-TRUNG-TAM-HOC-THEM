@@ -35,10 +35,9 @@ def _parse_billing_month(billing_month: str):
 def invoice_list(request):
     """Hiển thị danh sách hóa đơn học phí và tổng hợp phải thu / đã thu / còn nợ theo bộ lọc."""
     Invoice.refresh_statuses()
-    status_filter = request.GET.get('status', '')
-    month_filter = request.GET.get('month', '')
-    class_filter = request.GET.get('class_name', '')
-
+    status_filter = request.GET.get('status', '').strip()
+    month_filter = request.GET.get('month', '').strip()
+    class_filter = request.GET.get('class_name', '').strip()
     # Hóa đơn lưu tên lớp tại thời điểm lập, kể cả khi lớp đã đổi tên.
     class_names = CourseClass.objects.order_by().values_list('name', flat=True).union(
         Invoice.objects.order_by().values_list('class_name', flat=True)
