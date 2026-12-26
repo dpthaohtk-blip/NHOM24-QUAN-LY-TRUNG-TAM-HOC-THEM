@@ -12,6 +12,7 @@ from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from catalog.models import CourseClass, Enrollment, StudentProfile
@@ -35,10 +36,9 @@ def _parse_billing_month(billing_month: str):
 def invoice_list(request):
     """Hiển thị danh sách hóa đơn học phí và tổng hợp phải thu / đã thu / còn nợ theo bộ lọc."""
     Invoice.refresh_statuses()
-    status_filter = request.GET.get('status', '')
-    month_filter = request.GET.get('month', '')
-    class_filter = request.GET.get('class_name', '')
-
+    status_filter = request.GET.get('status', '').strip()
+    month_filter = request.GET.get('month', '').strip()
+    class_filter = request.GET.get('class_name', '').strip()
     # Hóa đơn lưu tên lớp tại thời điểm lập, kể cả khi lớp đã đổi tên.
     class_names = CourseClass.objects.order_by().values_list('name', flat=True).union(
         Invoice.objects.order_by().values_list('class_name', flat=True)
@@ -89,7 +89,12 @@ def export_invoices_csv(request):
     if month_filter:
         invoices = invoices.filter(billing_month=month_filter)
 
-    filename_suffix = f"_{month_filter}" if month_filter else "_tat_ca"
+    safe_month = (
+        month_filter
+        if len(month_filter) == 7 and _parse_billing_month(month_filter)
+        else ""
+    )
+    filename_suffix = f"_{safe_month}" if safe_month else "_tat_ca"
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="bao_cao_hoc_phi{filename_suffix}.csv"'
     # Ghi BOM UTF-8 để Microsoft Excel trên Windows hiển thị đúng tiếng Việt có dấu
@@ -444,10 +449,11 @@ def generate_payroll_view(request):
     if mode == "auto":
         try:
             default_rate = Decimal(request.POST.get("default_rate", "250000") or "250000")
+            if not default_rate.is_finite() or default_rate <= 0:
+                raise InvalidOperation
         except InvalidOperation:
-            messages.error(request, "Đơn giá mặc định không hợp lệ.")
+            messages.error(request, "Đơn giá mặc định phải là số dương hợp lệ.")
             return redirect("finance:payroll_list")
-
         count, error_msg = sync_payrolls_from_lesson_sessions(billing_month, default_rate)
         if error_msg:
             messages.warning(request, error_msg)
@@ -466,15 +472,28 @@ def generate_payroll_view(request):
         messages.error(request, "Vui lòng nhập đầy đủ kỳ lương, mã giáo viên và tên giáo viên.")
         return redirect("finance:payroll_list")
 
+    if len(billing_month) != 7 or not _parse_billing_month(billing_month):
+        messages.error(request, "Kỳ lương phải đúng định dạng YYYY-MM (tháng từ 01 đến 12).")
+        return redirect("finance:payroll_list")
+
     try:
-        sessions_taught = max(int(sessions_raw or 0), 0)
+        sessions_taught = int(sessions_raw or 0)
         rate_per_session = Decimal(rate_raw or "0")
         bonus = Decimal(bonus_raw or "0")
         deduction = Decimal(deduction_raw or "0")
+        if (
+            sessions_taught < 0
+            or not rate_per_session.is_finite()
+            or not bonus.is_finite()
+            or not deduction.is_finite()
+            or rate_per_session < 0
+            or bonus < 0
+            or deduction < 0
+        ):
+            raise ValueError
     except (ValueError, InvalidOperation):
-        messages.error(request, "Số buổi hoặc mức tiền không hợp lệ.")
+        messages.error(request, "Số buổi và các mức tiền không được âm hoặc sai định dạng.")
         return redirect("finance:payroll_list")
-
     generate_monthly_payrolls(
         billing_month,
         [{
@@ -505,7 +524,14 @@ def update_payroll_status(request, payroll_id):
     else:
         messages.error(request, "Trạng thái bảng lương không hợp lệ.")
 
-    return redirect(request.META.get("HTTP_REFERER", reverse("finance:payroll_list")))
+        referer = request.META.get("HTTP_REFERER", "")
+    if referer and url_has_allowed_host_and_scheme(
+        url=referer,
+        allowed_hosts={request.get_host()},
+        require_https=request.is_secure(),
+    ):
+        return redirect(referer)
+    return redirect("finance:payroll_list")
 
 
 def _get_attendance_rate(selected_month: str):
