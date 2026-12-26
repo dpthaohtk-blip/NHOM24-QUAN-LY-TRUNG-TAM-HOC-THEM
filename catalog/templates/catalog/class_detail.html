@@ -73,6 +73,11 @@
                   {% csrf_token %}
                   <button type="submit" class="btn btn-outline-warning btn-sm">Bảo lưu</button>
                 </form>
+              {% elif e.status == "reserved" %}
+                <form method="post" action="{% url 'catalog:enrollment_resume' e.pk %}" style="display:inline;">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-success btn-sm">Học lại</button>
+                </form>
               {% else %}
                 -
               {% endif %}

@@ -283,9 +283,33 @@ def enrollment_reserve_view(request, pk):
     return redirect("catalog:class_detail", pk=enrollment.course_class.pk)
 
 @role_required(allowed_roles=['admin', 'staff'])
+def enrollment_resume_view(request, pk):
+    """Cho học viên đang bảo lưu quay lại học, có kiểm tra trạng thái lớp và sức chứa."""
+    enrollment = get_object_or_404(Enrollment, pk=pk)
+    course_class = enrollment.course_class
+    if request.method == "POST":
+        if enrollment.status != "reserved":
+            messages.error(request, "Chỉ học viên đang bảo lưu mới có thể học lại.")
+        elif course_class.status in ("completed", "cancelled"):
+            messages.error(request, "Lớp đã kết thúc hoặc đã hủy, không thể học lại.")
+        else:
+            enrollment.status = "active"
+            enrollment.note = "Học lại sau bảo lưu"
+            try:
+                enrollment.save()
+                messages.success(request, f"Học viên {enrollment.student} đã học lại.")
+            except ValidationError as e:
+                messages.error(request, " ".join(e.messages))
+    return redirect("catalog:class_detail", pk=course_class.pk)
+
+@role_required(allowed_roles=['admin', 'staff'])
 def enrollment_transfer_view(request, pk):
     enrollment = get_object_or_404(Enrollment, pk=pk)
     source_class_id = enrollment.course_class.pk
+
+    if enrollment.status != "active":
+        messages.error(request, "Chỉ có thể chuyển lớp cho học viên đang học.")
+        return redirect("catalog:class_detail", pk=source_class_id)
 
     if request.method == "POST":
         form = TransferEnrollmentForm(request.POST)
