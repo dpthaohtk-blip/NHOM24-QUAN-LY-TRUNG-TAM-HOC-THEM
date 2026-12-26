@@ -58,3 +58,17 @@ Truy cập ứng dụng tại: **http://127.0.0.1:8000/**
 - Chạy bộ test của module: `python manage.py test attendance`
 - Phạm vi chính: sổ điểm danh, nhập điểm, liên kết buổi học (`TCM-18`, `TCM-23`), kiểm tra trùng phòng/GV và cổng thông tin học viên.
 - Ghi chú: Chạy `python manage.py test attendance` trước khi mở PR cho module điểm danh.
+
+
+## 3. Tính toàn vẹn dữ liệu hóa đơn (`QLTTHT-39`)
+
+- **`Invoice`:** Ràng buộc `UniqueConstraint` chống trùng hóa đơn theo `(student_code, course_class, billing_month)`; `CheckConstraint` chặn `tuition_fee < 0`, `discount < 0`, `discount > tuition_fee`, `total_amount < 0`, `paid_amount < 0`; tự tính lại `total_amount` và `status` cả khi dùng `update_fields`.
+- **`Payment`:** `on_delete=PROTECT` không cho xóa hóa đơn đã phát sinh thanh toán; `CheckConstraint` chặn `amount <= 0`; kiểm tra tổng `Payment` thực tế dưới `select_for_update()` để ngăn thu vượt.
+- **Django Admin:** Các trường tự tính (`total_amount`, `paid_amount`, `status`, `created_at`) được đặt ở chế độ chỉ đọc (`readonly_fields`).
+- **Chạy kiểm thử phân hệ tài chính:** `python manage.py test finance`
+
+## 4. Ghi chú các file prototype cũ (không chạy trên web chính)
+
+- `backend/app.py`, `backend/models.py`, `frontend/index.html`: bản prototype Flask/SQLite ban đầu (đã chuyển sang app Django `attendance`).
+- `backend/server.js`: stub Node.js khởi tạo từ Sprint 0 (`TCM-10`), không còn sử dụng.
+- `backend/legacy_fastapi/`: mã kết nối FastAPI cũ đã được lưu trữ.
